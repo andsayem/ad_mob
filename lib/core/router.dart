@@ -4,7 +4,6 @@ import '../features/auth/auth_provider.dart';
 import '../ui/screens/auth_screen.dart';
 import '../ui/screens/sites_list_screen.dart';
 import '../ui/screens/site_detail_screen.dart';
-import '../ui/screens/subscription_screen.dart';
 import '../ui/screens/privacy_policy_screen.dart';
 import '../ui/screens/settings_screen.dart';
 
@@ -37,10 +36,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           final siteName = state.uri.queryParameters['name'] ?? 'Site Details';
           return SiteDetailScreen(siteId: siteId, siteName: siteName);
         },
-      ),
-      GoRoute(
-        path: '/subscription',
-        builder: (context, state) => const SubscriptionScreen(),
       ),
       GoRoute(
         path: '/privacy-policy',

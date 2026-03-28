@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/adaptive_banner.dart';
 import '../../../features/forms/forms_provider.dart';
-import '../../../subscription/subscription_provider.dart';
 import '../../widgets/common_widgets.dart';
 
 class FormsTab extends ConsumerWidget {
@@ -12,10 +12,6 @@ class FormsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isPremium = ref.watch(isPremiumProvider);
-    if (!isPremium) {
-      return const PremiumGateWidget(featureName: 'Forms');
-    }
     final formsAsync = ref.watch(formsProvider(siteId));
 
     return formsAsync.when(
@@ -38,9 +34,15 @@ class FormsTab extends ConsumerWidget {
           color: AppTheme.primaryColor,
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
-            itemCount: forms.length,
+            itemCount: forms.length + 1,
             itemBuilder: (context, index) {
-              final form = forms[index];
+              if (index == 0) {
+                return const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: AdaptiveBanner(),
+                );
+              }
+              final form = forms[index - 1];
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(

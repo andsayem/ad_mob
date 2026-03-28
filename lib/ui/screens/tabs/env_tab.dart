@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/adaptive_banner.dart';
 import '../../../features/env/env_provider.dart';
-import '../../../subscription/subscription_provider.dart';
 import '../../widgets/common_widgets.dart';
 
 class EnvTab extends ConsumerWidget {
@@ -12,10 +12,6 @@ class EnvTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isPremium = ref.watch(isPremiumProvider);
-    if (!isPremium) {
-      return const PremiumGateWidget(featureName: 'Environment Variables');
-    }
     final envAsync = ref.watch(envVarsProvider(siteId));
 
     return envAsync.when(
@@ -39,9 +35,15 @@ class EnvTab extends ConsumerWidget {
           color: AppTheme.primaryColor,
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
-            itemCount: envVars.length,
+            itemCount: envVars.length + 1,
             itemBuilder: (context, index) {
-              final envVar = envVars[index];
+              if (index == 0) {
+                return const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: AdaptiveBanner(),
+                );
+              }
+              final envVar = envVars[index - 1];
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ExpansionTile(

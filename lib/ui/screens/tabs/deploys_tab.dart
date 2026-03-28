@@ -2,11 +2,10 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/adaptive_banner.dart';
 import '../../../features/deploys/deploys_provider.dart';
 import '../../../features/deploys/models/deploy_model.dart';
-import '../../../subscription/subscription_provider.dart';
 import '../../widgets/common_widgets.dart';
 
 class DeploysTab extends ConsumerStatefulWidget {
@@ -24,12 +23,11 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
   @override
   Widget build(BuildContext context) {
     final deploysAsync = ref.watch(deploysProvider(widget.siteId));
-    final isPremium = ref.watch(isPremiumProvider);
     final pollingDeploy = ref.watch(deployPollingProvider);
 
     return Column(
       children: [
-        // Deploy actions — visible always, gated for free users
+        // Deploy actions
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Column(
@@ -39,58 +37,21 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: _isUploading
-                          ? null
-                          : isPremium
-                              ? () => _triggerDeploy()
-                              : () => context.push('/subscription'),
-                      icon: Icon(
-                        isPremium ? Icons.rocket_launch : Icons.lock,
-                        size: 18,
-                      ),
+                      onPressed: _isUploading ? null : () => _triggerDeploy(),
+                      icon: const Icon(Icons.rocket_launch, size: 18),
                       label: const Text('Trigger Deploy'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _isUploading
-                          ? null
-                          : isPremium
-                              ? () => _uploadDeploy()
-                              : () => context.push('/subscription'),
-                      icon: Icon(
-                        isPremium ? Icons.upload_file : Icons.lock,
-                        size: 18,
-                      ),
+                      onPressed: _isUploading ? null : () => _uploadDeploy(),
+                      icon: const Icon(Icons.upload_file, size: 18),
                       label: const Text('Upload ZIP'),
                     ),
                   ),
                 ],
               ),
-              if (!isPremium)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.workspace_premium,
-                          size: 14, color: Colors.amber),
-                      const SizedBox(width: 4),
-                      GestureDetector(
-                        onTap: () => context.push('/subscription'),
-                        child: const Text(
-                          'Upgrade to Pro to use deploy actions',
-                          style: TextStyle(
-                            color: Colors.amber,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               const SizedBox(height: 12),
             ],
           ),
@@ -181,15 +142,19 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                 color: AppTheme.primaryColor,
                 child: ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: deploys.length,
-                  itemBuilder: (context, index) =>
-                      _DeployCard(
-                        deploy: deploys[index],
-                        isPremium: isPremium,
-                        onDelete: () => isPremium
-                            ? _deleteDeploy(deploys[index].id)
-                            : context.push('/subscription'),
-                      ),
+                  itemCount: deploys.length + 1,
+                  itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return const Padding(
+                          padding: EdgeInsets.only(bottom: 10),
+                          child: AdaptiveBanner(),
+                        );
+                      }
+                      return _DeployCard(
+                        deploy: deploys[index - 1],
+                        onDelete: () => _deleteDeploy(deploys[index - 1].id),
+                      );
+                  },
                 ),
               );
             },
@@ -309,12 +274,10 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
 
 class _DeployCard extends StatelessWidget {
   final NetlifyDeploy deploy;
-  final bool isPremium;
   final VoidCallback? onDelete;
 
   const _DeployCard({
     required this.deploy,
-    required this.isPremium,
     this.onDelete,
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/adaptive_banner.dart';
 import '../../../features/sites/sites_provider.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -26,6 +27,10 @@ class OverviewTab extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            // Ad banner
+            const AdaptiveBanner(),
+            const SizedBox(height: 12),
+
             // Site Info Card
             Card(
               child: Padding(
@@ -197,8 +202,10 @@ class OverviewTab extends ConsumerWidget {
 
   void _launchUrl(String url) async {
     final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
+    try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // URL could not be launched
     }
   }
 

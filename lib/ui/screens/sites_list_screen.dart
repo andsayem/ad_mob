@@ -4,10 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/adaptive_banner.dart';
 import '../../features/sites/sites_provider.dart';
 import '../../features/sites/models/site_model.dart';
-import '../../subscription/subscription_provider.dart';
-import '../../ads/ad_service.dart';
 import '../widgets/common_widgets.dart';
 
 class SitesListScreen extends ConsumerWidget {
@@ -16,7 +15,6 @@ class SitesListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sitesAsync = ref.watch(sitesProvider);
-    final isPremium = ref.watch(isPremiumProvider);
     final rateLimitRemaining = ref.watch(rateLimitRemainingProvider);
     final rateLimitLimit = ref.watch(rateLimitLimitProvider);
 
@@ -29,13 +27,6 @@ class SitesListScreen extends ConsumerWidget {
             limit: rateLimitLimit,
           ),
           const SizedBox(width: 8),
-          if (!isPremium)
-            IconButton(
-              icon: const Icon(Icons.workspace_premium,
-                  color: Colors.amber),
-              onPressed: () => context.push('/subscription'),
-              tooltip: 'Upgrade to Pro',
-            ),
           IconButton(
             icon: const Icon(Icons.settings, color: Colors.white70),
             onPressed: () => context.push('/settings'),
@@ -87,68 +78,22 @@ class SitesListScreen extends ConsumerWidget {
                   color: AppTheme.primaryColor,
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: sites.length + (isPremium ? 0 : 1),
+                    itemCount: sites.length + 1,
                     itemBuilder: (context, index) {
-                      // Upgrade banner at top for free users
-                      if (!isPremium && index == 0) {
-                        return _buildUpgradeCard(context);
+                      if (index == 0) {
+                        return const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: AdaptiveBanner(),
+                        );
                       }
-                      final siteIndex = isPremium ? index : index - 1;
-                      return _SiteCard(site: sites[siteIndex]);
+                      return _SiteCard(site: sites[index - 1]);
                     },
                   ),
                 );
               },
             ),
           ),
-
-          // Banner ad for free users
-          if (!isPremium) const BannerAdWidget(),
         ],
-      ),
-    );
-  }
-
-  Widget _buildUpgradeCard(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        onTap: () => context.push('/subscription'),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: AppTheme.premiumGradient,
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.workspace_premium, color: Colors.white, size: 32),
-              SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Upgrade to Pro',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Trigger deploys, manage env vars, hooks, snippets & more',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16),
-            ],
-          ),
-        ),
       ),
     );
   }

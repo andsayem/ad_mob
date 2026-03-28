@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/adaptive_banner.dart';
 import '../../features/auth/auth_provider.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -14,6 +16,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _tokenController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _obscureToken = true;
+  bool _demoLoading = false;
 
   @override
   void dispose() {
@@ -27,11 +30,60 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _demoLogin() async {
+    setState(() => _demoLoading = true);
+    try {
+      final dio = Dio();
+      final response = await dio.get(
+        'https://n8n.oradevs.com/netlify-demo-account.json',
+        options: Options(receiveTimeout: const Duration(seconds: 10)),
+      );
+      final token = (response.data as Map<String, dynamic>)['token'] as String?;
+      if (token == null || token.isEmpty) {
+        throw Exception('No token found in demo response');
+      }
+      _tokenController.text = token;
+      setState(() => _demoLoading = false);
+      ref.read(authProvider.notifier).login(token);
+    } catch (e) {
+      setState(() => _demoLoading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Demo login failed: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
 
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: (_demoLoading || authState.status == AuthStatus.loading)
+            ? null
+            : _demoLogin,
+        backgroundColor: AppTheme.accentColor,
+        foregroundColor: AppTheme.backgroundColor,
+        icon: _demoLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppTheme.backgroundColor,
+                ),
+              )
+            : const Icon(Icons.play_circle_outline, size: 22),
+        label: Text(
+          _demoLoading ? 'Loading...' : 'Demo Login',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -56,11 +108,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         gradient: AppTheme.headerGradient,
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: const Icon(
-                        Icons.cloud_outlined,
-                        size: 64,
-                        color: Colors.white,
-                      ),
+                      child: Image.asset('assets/logo.png', width: 80, height: 80),
                     ),
                     const SizedBox(height: 32),
 
@@ -174,6 +222,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             : const Text('Connect to Netlify'),
                       ),
                     ),
+                    const SizedBox(height: 24),
+
+                    // Ad banner
+                    const AdaptiveBanner(),
                   ],
                 ),
               ),

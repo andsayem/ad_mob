@@ -44,21 +44,19 @@ class PrivacyPolicyScreen extends StatelessWidget {
           _SectionBody(
             'All data is stored locally on your device:\n'
             '• Access token: Encrypted using Flutter Secure Storage\n'
-            '• Subscription status: Stored in SharedPreferences\n'
-            '• No data is sent to third-party servers (except Netlify API)',
+            '• No data is sent to third-party servers (except Netlify API and Google Ads)',
           ),
           _SectionTitle('4. Third-Party Services'),
           _SectionBody(
             'This app uses the following third-party services:\n'
             '• Netlify API: For site management functionality\n'
-            '• Google Play Billing: For subscription management\n'
-            '• Google Mobile Ads: For displaying ads (free version only)\n\n'
+            '• Google Mobile Ads: For displaying advertisements\n\n'
             'Each of these services has its own privacy policy.',
           ),
           _SectionTitle('5. Advertising'),
           _SectionBody(
-            'Free users may see banner and app open advertisements served by '
-            'Google Mobile Ads. Premium subscribers do not see any ads. '
+            'This app displays banner and app open advertisements served by '
+            'Google Mobile Ads. '
             'Google may collect device identifiers for ad personalization.',
           ),
           _SectionTitle('6. Data Security'),

@@ -52,17 +52,6 @@ Take control of your Netlify sites, deploys, environment variables, forms, webho
 • Warning when API rate limit is low
 • Automatic refresh throttling
 
-💎 PRO FEATURES
-Upgrade to Netlify Manager Pro to unlock:
-• Unlimited sites (free: 2 sites)
-• Trigger deploys
-• Delete deploys
-• Environment variables access
-• Webhooks viewer
-• Snippets viewer
-• Upload ZIP deploys
-• Deploy polling
-• Ad-free experience
 
 🎨 MODERN UI
 • Dark mode optimized for DevOps workflows

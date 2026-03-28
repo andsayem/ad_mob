@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/adaptive_banner.dart';
 import '../../../features/snippets/snippets_provider.dart';
-import '../../../subscription/subscription_provider.dart';
 import '../../widgets/common_widgets.dart';
 
 class SnippetsTab extends ConsumerWidget {
@@ -12,10 +12,6 @@ class SnippetsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isPremium = ref.watch(isPremiumProvider);
-    if (!isPremium) {
-      return const PremiumGateWidget(featureName: 'Snippets');
-    }
     final snippetsAsync = ref.watch(snippetsProvider(siteId));
 
     return snippetsAsync.when(
@@ -38,9 +34,15 @@ class SnippetsTab extends ConsumerWidget {
           color: AppTheme.primaryColor,
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
-            itemCount: snippets.length,
+            itemCount: snippets.length + 1,
             itemBuilder: (context, index) {
-              final snippet = snippets[index];
+              if (index == 0) {
+                return const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: AdaptiveBanner(),
+                );
+              }
+              final snippet = snippets[index - 1];
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ExpansionTile(

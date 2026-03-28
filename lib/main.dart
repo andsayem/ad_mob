@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'core/theme.dart';
 import 'core/router.dart';
+import 'core/providers.dart';
 import 'features/auth/auth_provider.dart';
-import 'ads/ad_service.dart';
-import 'subscription/subscription_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await MobileAds.instance.initialize();
 
   runApp(const ProviderScope(child: NetlifyManagerApp()));
 }
@@ -33,12 +30,11 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       ref.read(authProvider.notifier).checkAuth();
     });
 
-    // Load app open ad for free users
-    Future.microtask(() {
-      final isPremium = ref.read(isPremiumProvider);
-      if (!isPremium) {
-        ref.read(adServiceProvider).loadAppOpenAd();
-      }
+    // Initialize ads and show app open ad
+    Future.microtask(() async {
+      final ads = ref.read(adsServiceProvider);
+      await ads.initialize();
+      ads.loadAppOpenAd(adsShow: true);
     });
   }
 
