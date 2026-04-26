@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/adaptive_banner.dart';
+import '../../../core/widgets/pro_gate_popup.dart';
 import '../../../features/deploys/deploys_provider.dart';
 import '../../../features/deploys/models/deploy_model.dart';
 import '../../widgets/common_widgets.dart';
@@ -165,6 +166,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
   }
 
   Future<void> _triggerDeploy() async {
+    final allowed = await showProGate(context, ref);
+    if (!allowed) return;
+
     try {
       final service = ref.read(deploysServiceProvider);
       final deploy = await service.triggerDeploy(widget.siteId);
@@ -188,6 +192,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
   }
 
   Future<void> _uploadDeploy() async {
+    final allowed = await showProGate(context, ref);
+    if (!allowed) return;
+
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -231,6 +238,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
   }
 
   Future<void> _deleteDeploy(String deployId) async {
+    final allowed = await showProGate(context, ref);
+    if (!allowed) return;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

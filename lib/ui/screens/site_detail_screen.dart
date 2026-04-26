@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import 'tabs/overview_tab.dart';
 import 'tabs/deploys_tab.dart';
@@ -50,6 +51,13 @@ class SiteDetailScreen extends ConsumerWidget {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
           ),
+          actions: [
+            IconButton(
+            icon: const Icon(Icons.settings, color: Colors.white70),
+            // settings
+            onPressed: () => context.push('/settings'),
+          ),
+          ],
         ),
         body: TabBarView(children: tabViews),
       ),

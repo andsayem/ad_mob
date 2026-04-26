@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import '../../features/subscription/subscription_provider.dart';
 import '../providers.dart';
 
 /// Adaptive Banner Ad widget.
@@ -29,6 +30,8 @@ class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner> {
 
   Future<void> _createAndLoad() async {
     if (_loading || _loaded) return;
+    // Don't load ads for Pro users
+    if (ref.read(isProProvider)) return;
     _loading = true;
 
     try {
@@ -47,6 +50,8 @@ class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner> {
         overrideUnitId: widget.overrideUnitId,
         listener: BannerAdListener(
           onAdLoaded: (ad) {
+            debugPrint('$ad loaded: ${ad.responseInfo?.mediationAdapterClassName}');
+            print('Ad response info: ${ad.responseInfo}');
             if (!mounted) return;
             setState(() {
               _bannerAd = ad as BannerAd;
@@ -82,7 +87,8 @@ class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded || _bannerAd == null) return const SizedBox.shrink();
+    final isPro = ref.watch(isProProvider);
+    if (isPro || !_loaded || _bannerAd == null) return const SizedBox.shrink();
     return SizedBox(height: 250, child: AdWidget(ad: _bannerAd!));
   }
 }

@@ -4,6 +4,7 @@ import '../features/auth/auth_provider.dart';
 import '../ui/screens/auth_screen.dart';
 import '../ui/screens/sites_list_screen.dart';
 import '../ui/screens/site_detail_screen.dart';
+import '../ui/screens/more_apps_screen.dart';
 import '../ui/screens/privacy_policy_screen.dart';
 import '../ui/screens/settings_screen.dart';
 
@@ -40,6 +41,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/privacy-policy',
         builder: (context, state) => const PrivacyPolicyScreen(),
+      ),
+      GoRoute(
+        path: '/more-apps',
+        builder: (context, state) => const MoreAppsScreen(),
       ),
       GoRoute(
         path: '/settings',

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:upgrader/upgrader.dart';
 import 'core/theme.dart';
 import 'core/router.dart';
 import 'core/providers.dart';
 import 'features/auth/auth_provider.dart';
+import 'features/subscription/subscription_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,11 +32,22 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       ref.read(authProvider.notifier).checkAuth();
     });
 
-    // Initialize ads and show app open ad
+    // Initialize subscription first, then ads — so isPro is known before loading app open ad
     Future.microtask(() async {
+      // 1. Init subscription and sync isPro
+      final subService = ref.read(subscriptionServiceProvider);
+      await subService.initialize();
+      subService.isPro.addListener(() {
+        ref.read(isProProvider.notifier).state = subService.isPro.value;
+      });
+      ref.read(isProProvider.notifier).state = subService.isPro.value;
+
+      // 2. Init ads — skip app open ad entirely if user is Pro
       final ads = ref.read(adsServiceProvider);
       await ads.initialize();
-      ads.loadAppOpenAd(adsShow: true);
+      if (!subService.isPro.value) {
+        ads.loadAppOpenAd(adsShow: true);
+      }
     });
   }
 
@@ -44,6 +57,15 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
     super.dispose();
   }
 
+  // @override
+  // void didChangeAppLifecycleState(AppLifecycleState state) {
+  //   if (state == AppLifecycleState.resumed) {
+  //     final isPro = ref.read(isProProvider);
+  //     if (!isPro) {
+  //       ref.read(adsServiceProvider).showAppOpenAd();
+  //     }
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +76,11 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: router,
+      builder: (context, child) {
+        return UpgradeAlert(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }

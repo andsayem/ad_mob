@@ -25,7 +25,7 @@ class AdsConfig {
   // interstitialAdUnitId
   /// Real AdMob Interstitial Ad Unit ID (replace with your real ID for production).
   static const String realInterstitialAdUnitId =
-      'ca-app-pub-3940256099942544/1033173712'; // Google test ID
+      'ca-app-pub-9548411692641131/8603258835'; // Google test ID
   /// Test AdMob Interstitial Ad Unit ID (Google official test ID).
   static const String testInterstitialAdUnitId =
       'ca-app-pub-3940256099942544/1033173712';
