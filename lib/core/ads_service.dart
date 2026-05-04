@@ -91,18 +91,16 @@ class AdsService {
         request: const AdRequest(),
         adLoadCallback: InterstitialAdLoadCallback(
           onAdLoaded: (ad) {
+            print('Interstitial loaded: ${ad.responseInfo?.mediationAdapterClassName}');
             _interstitialAd = ad;
             _interstitialLoadedAt = DateTime.now();
             _interstitialLoading = false;
             ad.fullScreenContentCallback = FullScreenContentCallback(
               onAdDismissedFullScreenContent: (ad) {
                 _disposeInterstitial();
-                // Immediately preload the next ad to keep the cache warm.
-                loadInterstitial();
               },
               onAdFailedToShowFullScreenContent: (ad, err) {
                 _disposeInterstitial();
-                loadInterstitial();
               },
             );
             if (adsShow) {
@@ -112,6 +110,7 @@ class AdsService {
             }
           },
           onAdFailedToLoad: (err) {
+            print('Failed to load interstitial: $err');
             _interstitialLoading = false;
             _interstitialAd = null;
             _interstitialLoadedAt = null;
@@ -155,12 +154,10 @@ class AdsService {
       ad.fullScreenContentCallback = FullScreenContentCallback(
         onAdDismissedFullScreenContent: (ad) {
           _disposeInterstitial();
-          loadInterstitial();
           complete();
         },
         onAdFailedToShowFullScreenContent: (ad, err) {
           _disposeInterstitial();
-          loadInterstitial();
           complete();
         },
       );

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/adaptive_banner.dart';
-import '../../../core/providers.dart';
 import '../../../features/sites/sites_provider.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -143,78 +141,11 @@ class OverviewTab extends ConsumerWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 12),
 
-            // Quick Actions
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.flash_on, color: AppTheme.primaryColor, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'Quick Actions',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: site.sslUrl != null || site.url != null
-                                ? () => _showAdThenLaunchUrl(site.sslUrl ?? site.url!, ref)
-                                : null,
-                            icon: const Icon(Icons.open_in_browser, size: 18),
-                            label: const Text('Visit Site'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: site.adminUrl != null
-                                ? () => _showAdThenLaunchUrl(site.adminUrl!, ref)
-                                : null,
-                            icon: const Icon(Icons.admin_panel_settings,
-                                size: 18),
-                            label: const Text('Admin'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
     );
-  }
-
-  Future<void> _showAdThenLaunchUrl(String url, WidgetRef ref) async {
-    // Show interstitial ad first, then launch URL
-    final adsService = ref.read(adsServiceProvider);
-    await adsService.showInterstitial();
-    _launchUrl(url);
-  }
-
-  void _launchUrl(String url) async {
-    final uri = Uri.parse(url);
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      // URL could not be launched
-    }
   }
 
   String _formatDate(DateTime date) {
