@@ -54,8 +54,11 @@ class SnippetsTab extends ConsumerWidget {
                       color: AppTheme.primaryColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.code,
-                        color: AppTheme.primaryColor, size: 20),
+                    child: const Icon(
+                      Icons.code,
+                      color: AppTheme.primaryColor,
+                      size: 20,
+                    ),
                   ),
                   title: Text(
                     snippet.title ?? 'Untitled Snippet',
@@ -69,7 +72,9 @@ class SnippetsTab extends ConsumerWidget {
                       ? Text(
                           snippet.goal!,
                           style: const TextStyle(
-                              color: Colors.white38, fontSize: 12),
+                            color: Colors.white38,
+                            fontSize: 12,
+                          ),
                         )
                       : null,
                   children: [
@@ -97,14 +102,18 @@ class SnippetsTab extends ConsumerWidget {
                           const Text(
                             'Position: ',
                             style: TextStyle(
-                                color: Colors.white38, fontSize: 12),
+                              color: Colors.white38,
+                              fontSize: 12,
+                            ),
                           ),
                           Text(
                             snippet.generalPosition == 0
                                 ? 'Before </head>'
                                 : 'Before </body>',
                             style: const TextStyle(
-                                color: Colors.white54, fontSize: 12),
+                              color: Colors.white54,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),

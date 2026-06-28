@@ -49,8 +49,11 @@ class EnvTab extends ConsumerWidget {
                 child: ExpansionTile(
                   tilePadding: const EdgeInsets.symmetric(horizontal: 16),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  leading: const Icon(Icons.vpn_key,
-                      color: AppTheme.primaryColor, size: 20),
+                  leading: const Icon(
+                    Icons.vpn_key,
+                    color: AppTheme.primaryColor,
+                    size: 20,
+                  ),
                   title: Text(
                     envVar.key,
                     style: const TextStyle(
@@ -62,8 +65,7 @@ class EnvTab extends ConsumerWidget {
                   ),
                   subtitle: Text(
                     '${envVar.values.length} value(s)',
-                    style:
-                        const TextStyle(color: Colors.white38, fontSize: 12),
+                    style: const TextStyle(color: Colors.white38, fontSize: 12),
                   ),
                   children: envVar.values.map((val) {
                     return Padding(
@@ -74,11 +76,12 @@ class EnvTab extends ConsumerWidget {
                           if (val.context != null)
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               margin: const EdgeInsets.only(right: 8),
                               decoration: BoxDecoration(
-                                color:
-                                    AppTheme.primaryColor.withOpacity(0.15),
+                                color: AppTheme.primaryColor.withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(

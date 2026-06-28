@@ -1,9 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:netlify_manager/core/widgets/adaptive_banner.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme.dart';
-import '../../../core/providers.dart';
 import '../../../features/sites/sites_provider.dart';
 import '../../../features/deploys/deploys_provider.dart';
 import '../../../features/deploys/models/deploy_model.dart';
@@ -268,8 +267,9 @@ class _SiteHeaderCard extends ConsumerWidget {
                       color: AppTheme.accentColor,
                       enabled: site.adminUrl != null,
                       onTap: () {
-                        if (site.adminUrl != null)
+                        if (site.adminUrl != null) {
                           _launchWithAd(context, ref, site.adminUrl!);
+                        }
                       },
                     ),
                   ),
@@ -519,9 +519,9 @@ class _DeployBarChart extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: reversed.map((deploy) {
         Color color;
-        if (deploy.state == 'ready')
+        if (deploy.state == 'ready') {
           color = AppTheme.successColor;
-        else if (deploy.state == 'error')
+        } else if (deploy.state == 'error')
           color = AppTheme.errorColor;
         else if (deploy.isBuilding)
           color = AppTheme.warningColor;

@@ -53,8 +53,11 @@ class FormsTab extends ConsumerWidget {
                       color: AppTheme.primaryColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.article,
-                        color: AppTheme.primaryColor, size: 22),
+                    child: const Icon(
+                      Icons.article,
+                      color: AppTheme.primaryColor,
+                      size: 22,
+                    ),
                   ),
                   title: Text(
                     form.name ?? 'Unnamed Form',
@@ -70,21 +73,27 @@ class FormsTab extends ConsumerWidget {
                       Text(
                         '${form.submissionCount ?? 0} submissions',
                         style: const TextStyle(
-                            color: Colors.white54, fontSize: 13),
+                          color: Colors.white54,
+                          fontSize: 13,
+                        ),
                       ),
                       if (form.createdAt != null) ...[
                         const SizedBox(height: 2),
                         Text(
                           'Created: ${_formatDate(form.createdAt!)}',
                           style: const TextStyle(
-                              color: Colors.white24, fontSize: 11),
+                            color: Colors.white24,
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ],
                   ),
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.accentColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(20),

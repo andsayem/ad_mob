@@ -52,10 +52,16 @@ class NetlifySite {
       customDomain: json['custom_domain'] as String?,
       defaultDomain: json['default_domain'] as String?,
       buildImage: json['build_image'] as String?,
-      repoUrl: (json['build_settings'] as Map<String, dynamic>?)?['repo_url'] as String?,
-      repoBranch: (json['build_settings'] as Map<String, dynamic>?)?['repo_branch'] as String?,
-      buildCommand: (json['build_settings'] as Map<String, dynamic>?)?['cmd'] as String?,
-      publishDir: (json['build_settings'] as Map<String, dynamic>?)?['dir'] as String?,
+      repoUrl:
+          (json['build_settings'] as Map<String, dynamic>?)?['repo_url']
+              as String?,
+      repoBranch:
+          (json['build_settings'] as Map<String, dynamic>?)?['repo_branch']
+              as String?,
+      buildCommand:
+          (json['build_settings'] as Map<String, dynamic>?)?['cmd'] as String?,
+      publishDir:
+          (json['build_settings'] as Map<String, dynamic>?)?['dir'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'])
           : null,

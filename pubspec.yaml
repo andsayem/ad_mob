@@ -1,7 +1,7 @@
 name: netlify_manager
 description: "Manage your Netlify sites, deploys, environment variables, forms, hooks, and snippets."
 publish_to: 'none'
-version: 3.0.0+9
+version: 3.6.0+18
 
 environment:
   sdk: ^3.9.2
@@ -49,6 +49,10 @@ dependencies:
   shared_preferences: ^2.3.4
   upgrader: ^13.0.0
   gma_mediation_meta: ^1.5.1
+  easy_audience_network: ^0.0.7
+  firebase_core: ^4.2.0
+  firebase_analytics: ^12.3.0
+  flutter_easyloading: ^3.0.5
 
 dev_dependencies:
   flutter_test:

@@ -24,11 +24,11 @@ class _AppItem {
   });
 
   factory _AppItem.fromJson(Map<String, dynamic> json) => _AppItem(
-        name: json['name'] as String,
-        icon: json['icon'] as String,
-        url: json['url'] as String,
-        type: json['type'] as String? ?? 'free',
-      );
+    name: json['name'] as String,
+    icon: json['icon'] as String,
+    url: json['url'] as String,
+    type: json['type'] as String? ?? 'free',
+  );
 }
 
 class MoreAppsScreen extends StatefulWidget {
@@ -65,9 +65,9 @@ class _MoreAppsScreenState extends State<MoreAppsScreen> {
     final uri = Uri.parse(app.url);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open ${app.name}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not open ${app.name}')));
       }
     }
   }
@@ -75,10 +75,7 @@ class _MoreAppsScreenState extends State<MoreAppsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const GradientAppBar(
-        title: 'More Apps',
-        showBackButton: true,
-      ),
+      appBar: const GradientAppBar(title: 'More Apps', showBackButton: true),
       body: FutureBuilder<List<_AppItem>>(
         future: _appsFuture,
         builder: (context, snapshot) {
@@ -92,8 +89,11 @@ class _MoreAppsScreenState extends State<MoreAppsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.error_outline,
-                      color: AppTheme.errorColor, size: 48),
+                  const Icon(
+                    Icons.error_outline,
+                    color: AppTheme.errorColor,
+                    size: 48,
+                  ),
                   const SizedBox(height: 12),
                   const Text(
                     'Failed to load apps',
@@ -101,8 +101,7 @@ class _MoreAppsScreenState extends State<MoreAppsScreen> {
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
-                    onPressed: () =>
-                        setState(() => _appsFuture = _fetchApps()),
+                    onPressed: () => setState(() => _appsFuture = _fetchApps()),
                     icon: const Icon(Icons.refresh, size: 18),
                     label: const Text('Retry'),
                   ),
@@ -167,8 +166,11 @@ class _AppCard extends StatelessWidget {
                     color: AppTheme.secondaryColor,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.apps,
-                      color: AppTheme.primaryColor, size: 32),
+                  child: const Icon(
+                    Icons.apps,
+                    color: AppTheme.primaryColor,
+                    size: 32,
+                  ),
                 ),
               ),
             ),
@@ -188,8 +190,7 @@ class _AppCard extends StatelessWidget {
             const SizedBox(height: 4),
             if (app.type == 'paid')
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFD700).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
@@ -205,8 +206,7 @@ class _AppCard extends StatelessWidget {
               )
             else
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppTheme.primaryColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),

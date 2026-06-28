@@ -17,10 +17,7 @@ class SettingsScreen extends ConsumerWidget {
     final isPro = ref.watch(isProProvider);
 
     return Scaffold(
-      appBar: const GradientAppBar(
-        title: 'Settings',
-        showBackButton: true,
-      ),
+      appBar: const GradientAppBar(title: 'Settings', showBackButton: true),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -35,7 +32,9 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       Icon(
                         isPro ? Icons.workspace_premium : Icons.star_border,
-                        color: isPro ? const Color(0xFFFFD700) : AppTheme.primaryColor,
+                        color: isPro
+                            ? const Color(0xFFFFD700)
+                            : AppTheme.primaryColor,
                         size: 22,
                       ),
                       const SizedBox(width: 8),
@@ -49,7 +48,10 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       const Spacer(),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: isPro
                               ? const Color(0xFFFFD700).withValues(alpha: 0.15)
@@ -59,7 +61,9 @@ class SettingsScreen extends ConsumerWidget {
                         child: Text(
                           isPro ? 'PRO' : 'FREE',
                           style: TextStyle(
-                            color: isPro ? const Color(0xFFFFD700) : Colors.white54,
+                            color: isPro
+                                ? const Color(0xFFFFD700)
+                                : Colors.white54,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -118,7 +122,11 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.person, color: AppTheme.primaryColor, size: 22),
+                      Icon(
+                        Icons.person,
+                        color: AppTheme.primaryColor,
+                        size: 22,
+                      ),
                       SizedBox(width: 8),
                       Text(
                         'Account',
@@ -159,10 +167,14 @@ class SettingsScreen extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: const Icon(Icons.apps, color: AppTheme.primaryColor),
-              title: const Text('More Apps',
-                  style: TextStyle(color: Colors.white)),
-              subtitle: const Text('Other apps by OraDevs',
-                  style: TextStyle(color: Colors.white38, fontSize: 12)),
+              title: const Text(
+                'More Apps',
+                style: TextStyle(color: Colors.white),
+              ),
+              subtitle: const Text(
+                'Other apps by OraDevs',
+                style: TextStyle(color: Colors.white38, fontSize: 12),
+              ),
               trailing: const Icon(Icons.chevron_right, color: Colors.white38),
               onTap: () => context.push('/more-apps'),
             ),
@@ -173,15 +185,18 @@ class SettingsScreen extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: const Icon(Icons.logout, color: AppTheme.errorColor),
-              title: const Text('Logout',
-                  style: TextStyle(color: AppTheme.errorColor)),
+              title: const Text(
+                'Logout',
+                style: TextStyle(color: AppTheme.errorColor),
+              ),
               onTap: () {
                 showDialog(
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('Logout'),
                     content: const Text(
-                        'Are you sure you want to disconnect your Netlify account?'),
+                      'Are you sure you want to disconnect your Netlify account?',
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
@@ -192,8 +207,10 @@ class SettingsScreen extends ConsumerWidget {
                           Navigator.pop(context);
                           ref.read(authProvider.notifier).logout();
                         },
-                        child: const Text('Logout',
-                            style: TextStyle(color: AppTheme.errorColor)),
+                        child: const Text(
+                          'Logout',
+                          style: TextStyle(color: AppTheme.errorColor),
+                        ),
                       ),
                     ],
                   ),
@@ -250,8 +267,8 @@ class _SubscriptionInfoRow extends StatelessWidget {
     final label = activeId == SubscriptionService.yearlyId
         ? 'Yearly Plan'
         : activeId == SubscriptionService.monthlyId
-            ? 'Monthly Plan'
-            : 'Active';
+        ? 'Monthly Plan'
+        : 'Active';
 
     return Row(
       children: [

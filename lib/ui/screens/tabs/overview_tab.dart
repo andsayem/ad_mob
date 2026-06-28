@@ -45,8 +45,11 @@ class OverviewTab extends ConsumerWidget {
                             color: AppTheme.primaryColor.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.language,
-                              color: AppTheme.primaryColor, size: 28),
+                          child: const Icon(
+                            Icons.language,
+                            color: AppTheme.primaryColor,
+                            size: 28,
+                          ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -65,7 +68,9 @@ class OverviewTab extends ConsumerWidget {
                                 Text(
                                   site.customDomain!,
                                   style: const TextStyle(
-                                      color: Colors.white54, fontSize: 14),
+                                    color: Colors.white54,
+                                    fontSize: 14,
+                                  ),
                                 ),
                             ],
                           ),
@@ -77,14 +82,21 @@ class OverviewTab extends ConsumerWidget {
                     const SizedBox(height: 12),
                     _InfoRow(label: 'Site ID', value: site.id),
                     _InfoRow(
-                        label: 'URL', value: site.sslUrl ?? site.url ?? 'N/A'),
+                      label: 'URL',
+                      value: site.sslUrl ?? site.url ?? 'N/A',
+                    ),
                     _InfoRow(
-                        label: 'Default Domain',
-                        value: site.defaultDomain ?? 'N/A'),
-                    _InfoRow(label: 'SSL', value: site.ssl == true ? 'Yes' : 'No'),
+                      label: 'Default Domain',
+                      value: site.defaultDomain ?? 'N/A',
+                    ),
                     _InfoRow(
-                        label: 'Managed DNS',
-                        value: site.managedDns == true ? 'Yes' : 'No'),
+                      label: 'SSL',
+                      value: site.ssl == true ? 'Yes' : 'No',
+                    ),
+                    _InfoRow(
+                      label: 'Managed DNS',
+                      value: site.managedDns == true ? 'Yes' : 'No',
+                    ),
                     if (site.createdAt != null)
                       _InfoRow(
                         label: 'Created',
@@ -111,7 +123,11 @@ class OverviewTab extends ConsumerWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.build, color: AppTheme.primaryColor, size: 20),
+                          Icon(
+                            Icons.build,
+                            color: AppTheme.primaryColor,
+                            size: 20,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'Build Settings',
@@ -125,23 +141,29 @@ class OverviewTab extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       _InfoRow(
-                          label: 'Repository', value: site.repoUrl ?? 'N/A'),
+                        label: 'Repository',
+                        value: site.repoUrl ?? 'N/A',
+                      ),
                       _InfoRow(
-                          label: 'Branch', value: site.repoBranch ?? 'N/A'),
+                        label: 'Branch',
+                        value: site.repoBranch ?? 'N/A',
+                      ),
                       _InfoRow(
-                          label: 'Build Command',
-                          value: site.buildCommand ?? 'N/A'),
+                        label: 'Build Command',
+                        value: site.buildCommand ?? 'N/A',
+                      ),
                       _InfoRow(
-                          label: 'Publish Dir',
-                          value: site.publishDir ?? 'N/A'),
+                        label: 'Publish Dir',
+                        value: site.publishDir ?? 'N/A',
+                      ),
                       _InfoRow(
-                          label: 'Build Image',
-                          value: site.buildImage ?? 'N/A'),
+                        label: 'Build Image',
+                        value: site.buildImage ?? 'N/A',
+                      ),
                     ],
                   ),
                 ),
               ),
-
           ],
         ),
       ),
@@ -170,19 +192,13 @@ class _InfoRow extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(
-                color: Colors.white38,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Colors.white38, fontSize: 13),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
             ),
           ),
         ],

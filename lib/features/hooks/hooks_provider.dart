@@ -18,8 +18,8 @@ final hooksServiceProvider = Provider<HooksService>((ref) {
   return HooksService(ref.read(apiClientProvider));
 });
 
-final hooksProvider =
-    FutureProvider.autoDispose.family<List<NetlifyHook>, String>((ref, siteId) async {
-  final service = ref.read(hooksServiceProvider);
-  return service.getHooks(siteId);
-});
+final hooksProvider = FutureProvider.autoDispose
+    .family<List<NetlifyHook>, String>((ref, siteId) async {
+      final service = ref.read(hooksServiceProvider);
+      return service.getHooks(siteId);
+    });

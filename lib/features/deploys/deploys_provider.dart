@@ -26,8 +26,11 @@ class DeploysService {
     return NetlifyDeploy.fromJson(response.data);
   }
 
-  Future<NetlifyDeploy> uploadDeploy(String siteId, File zipFile,
-      {void Function(int, int)? onProgress}) async {
+  Future<NetlifyDeploy> uploadDeploy(
+    String siteId,
+    File zipFile, {
+    void Function(int, int)? onProgress,
+  }) async {
     final response = await _apiClient.uploadFile(
       '/sites/$siteId/deploys',
       zipFile,
@@ -45,17 +48,17 @@ final deploysServiceProvider = Provider<DeploysService>((ref) {
   return DeploysService(ref.read(apiClientProvider));
 });
 
-final deploysProvider =
-    FutureProvider.autoDispose.family<List<NetlifyDeploy>, String>((ref, siteId) async {
-  final service = ref.read(deploysServiceProvider);
-  return service.getDeploys(siteId);
-});
+final deploysProvider = FutureProvider.autoDispose
+    .family<List<NetlifyDeploy>, String>((ref, siteId) async {
+      final service = ref.read(deploysServiceProvider);
+      return service.getDeploys(siteId);
+    });
 
-final deployDetailProvider =
-    FutureProvider.autoDispose.family<NetlifyDeploy, String>((ref, deployId) async {
-  final service = ref.read(deploysServiceProvider);
-  return service.getDeployById(deployId);
-});
+final deployDetailProvider = FutureProvider.autoDispose
+    .family<NetlifyDeploy, String>((ref, deployId) async {
+      final service = ref.read(deploysServiceProvider);
+      return service.getDeployById(deployId);
+    });
 
 // Deploy polling
 class DeployPollingNotifier extends StateNotifier<NetlifyDeploy?> {
@@ -92,10 +95,11 @@ class DeployPollingNotifier extends StateNotifier<NetlifyDeploy?> {
 }
 
 final deployPollingProvider =
-    StateNotifierProvider.autoDispose<DeployPollingNotifier, NetlifyDeploy?>(
-        (ref) {
-  return DeployPollingNotifier(ref.read(deploysServiceProvider));
-});
+    StateNotifierProvider.autoDispose<DeployPollingNotifier, NetlifyDeploy?>((
+      ref,
+    ) {
+      return DeployPollingNotifier(ref.read(deploysServiceProvider));
+    });
 
 // Upload progress
 final uploadProgressProvider = StateProvider<double>((ref) => 0.0);

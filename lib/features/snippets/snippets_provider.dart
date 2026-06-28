@@ -18,8 +18,8 @@ final snippetsServiceProvider = Provider<SnippetsService>((ref) {
   return SnippetsService(ref.read(apiClientProvider));
 });
 
-final snippetsProvider =
-    FutureProvider.autoDispose.family<List<NetlifySnippet>, String>((ref, siteId) async {
-  final service = ref.read(snippetsServiceProvider);
-  return service.getSnippets(siteId);
-});
+final snippetsProvider = FutureProvider.autoDispose
+    .family<List<NetlifySnippet>, String>((ref, siteId) async {
+      final service = ref.read(snippetsServiceProvider);
+      return service.getSnippets(siteId);
+    });

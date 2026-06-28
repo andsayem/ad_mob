@@ -7,7 +7,8 @@ class NetlifyEnvVar {
   factory NetlifyEnvVar.fromJson(Map<String, dynamic> json) {
     return NetlifyEnvVar(
       key: json['key'] ?? '',
-      values: (json['values'] as List<dynamic>?)
+      values:
+          (json['values'] as List<dynamic>?)
               ?.map((v) => NetlifyEnvValue.fromJson(v as Map<String, dynamic>))
               .toList() ??
           [],

@@ -1,6 +1,12 @@
+import 'package:easy_audience_network/easy_audience_network.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:netlify_manager/ads_config.dart';
 import 'package:upgrader/upgrader.dart';
+import 'firebase_options.dart';
 import 'core/theme.dart';
 import 'core/router.dart';
 import 'core/providers.dart';
@@ -9,6 +15,7 @@ import 'features/subscription/subscription_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(const ProviderScope(child: NetlifyManagerApp()));
 }
@@ -26,7 +33,15 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-
+    if (useAdmob || useAdManager) {
+      MobileAds.instance.initialize();
+    } else {
+      // For Meta, initialization is handled inside AdsService and the ad widgets (no need to change anything here for testing).
+      EasyAudienceNetwork.init(
+        testingId: "130bdcb7-6d0f-40b0-9d27-b066bc3041c2",
+        testMode: adsConfig.debug,
+      );
+    }
     // Check authentication status
     Future.microtask(() {
       ref.read(authProvider.notifier).checkAuth();
@@ -45,8 +60,9 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       // 2. Init ads — skip app open ad entirely if user is Pro
       final ads = ref.read(adsServiceProvider);
       await ads.initialize();
+
       if (!subService.isPro.value) {
-        ads.loadAppOpenAd(adsShow: true);
+        ads.loadAppOpenAd(adsShow: true, isPro: false);
       }
     });
   }
@@ -76,11 +92,14 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: router,
-      builder: (context, child) {
-        return UpgradeAlert(
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+      builder: EasyLoading.init(
+        builder: (context, child) {
+          return UpgradeAlert(
+            upgrader: Upgrader(minAppVersion: '3.2.0'),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+      ),
     );
   }
 }

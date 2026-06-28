@@ -10,20 +10,24 @@ final flutterSecureStorageProvider = Provider<FlutterSecureStorage>((ref) {
 });
 
 final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(BaseOptions(
-    baseUrl: AppConstants.baseUrl,
-    connectTimeout: const Duration(seconds: 15),
-    receiveTimeout: const Duration(seconds: 15),
-    sendTimeout: const Duration(seconds: 30),
-  ));
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: AppConstants.baseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 30),
+    ),
+  );
 
   dio.interceptors.add(AuthInterceptor(ref));
   dio.interceptors.add(RateLimitInterceptor(ref));
-  dio.interceptors.add(LogInterceptor(
-    requestBody: false,
-    responseBody: false,
-    logPrint: (_) {}, // Suppress logs in production
-  ));
+  dio.interceptors.add(
+    LogInterceptor(
+      requestBody: false,
+      responseBody: false,
+      logPrint: (_) {}, // Suppress logs in production
+    ),
+  );
 
   return dio;
 });
@@ -35,7 +39,9 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onRequest(
-      RequestOptions options, RequestInterceptorHandler handler) async {
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     final storage = ref.read(flutterSecureStorageProvider);
     final token = await storage.read(key: AppConstants.tokenKey);
     if (token != null) {
@@ -65,8 +71,9 @@ class RateLimitInterceptor extends Interceptor {
     final limit = response.headers.value('X-RateLimit-Limit');
 
     if (remaining != null) {
-      ref.read(rateLimitRemainingProvider.notifier).state =
-          int.tryParse(remaining);
+      ref.read(rateLimitRemainingProvider.notifier).state = int.tryParse(
+        remaining,
+      );
     }
     if (limit != null) {
       ref.read(rateLimitLimitProvider.notifier).state = int.tryParse(limit);
@@ -80,8 +87,10 @@ class ApiClient {
 
   ApiClient(this._dio);
 
-  Future<Response> get(String path,
-      {Map<String, dynamic>? queryParameters}) async {
+  Future<Response> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
       return await _dio.get(path, queryParameters: queryParameters);
     } catch (e) {
@@ -89,28 +98,38 @@ class ApiClient {
     }
   }
 
-  Future<Response> post(String path,
-      {dynamic data, Map<String, dynamic>? queryParameters}) async {
+  Future<Response> post(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
-      return await _dio.post(path,
-          data: data, queryParameters: queryParameters);
+      return await _dio.post(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+      );
     } catch (e) {
       throw ErrorHandler.handle(e);
     }
   }
 
-  Future<Response> put(String path,
-      {dynamic data, Map<String, dynamic>? queryParameters}) async {
+  Future<Response> put(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
-      return await _dio.put(path,
-          data: data, queryParameters: queryParameters);
+      return await _dio.put(path, data: data, queryParameters: queryParameters);
     } catch (e) {
       throw ErrorHandler.handle(e);
     }
   }
 
-  Future<Response> delete(String path,
-      {Map<String, dynamic>? queryParameters}) async {
+  Future<Response> delete(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
       return await _dio.delete(path, queryParameters: queryParameters);
     } catch (e) {
@@ -118,8 +137,11 @@ class ApiClient {
     }
   }
 
-  Future<Response> uploadFile(String path, File file,
-      {void Function(int, int)? onSendProgress}) async {
+  Future<Response> uploadFile(
+    String path,
+    File file, {
+    void Function(int, int)? onSendProgress,
+  }) async {
     try {
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(file.path),
@@ -128,11 +150,7 @@ class ApiClient {
         path,
         data: formData,
         onSendProgress: onSendProgress,
-        options: Options(
-          headers: {
-            'Content-Type': 'application/zip',
-          },
-        ),
+        options: Options(headers: {'Content-Type': 'application/zip'}),
       );
     } catch (e) {
       throw ErrorHandler.handle(e);

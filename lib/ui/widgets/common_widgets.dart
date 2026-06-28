@@ -18,9 +18,7 @@ class GradientAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: AppTheme.headerGradient,
-      ),
+      decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
       child: AppBar(
         title: Text(title),
         actions: actions,
@@ -112,10 +110,7 @@ class LoadingWidget extends StatelessWidget {
           const CircularProgressIndicator(color: AppTheme.primaryColor),
           if (message != null) ...[
             const SizedBox(height: 16),
-            Text(
-              message!,
-              style: const TextStyle(color: Colors.white54),
-            ),
+            Text(message!, style: const TextStyle(color: Colors.white54)),
           ],
         ],
       ),
@@ -137,7 +132,11 @@ class ErrorDisplay extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: AppTheme.errorColor),
+            const Icon(
+              Icons.error_outline,
+              size: 64,
+              color: AppTheme.errorColor,
+            ),
             const SizedBox(height: 16),
             Text(
               message,
@@ -243,5 +242,3 @@ class RateLimitIndicator extends StatelessWidget {
     );
   }
 }
-
-

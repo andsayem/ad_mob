@@ -21,8 +21,8 @@ final envServiceProvider = Provider<EnvService>((ref) {
   return EnvService(ref.read(apiClientProvider));
 });
 
-final envVarsProvider =
-    FutureProvider.autoDispose.family<List<NetlifyEnvVar>, String>((ref, siteId) async {
-  final service = ref.read(envServiceProvider);
-  return service.getEnvVars(siteId);
-});
+final envVarsProvider = FutureProvider.autoDispose
+    .family<List<NetlifyEnvVar>, String>((ref, siteId) async {
+      final service = ref.read(envServiceProvider);
+      return service.getEnvVars(siteId);
+    });

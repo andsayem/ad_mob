@@ -44,10 +44,7 @@ class _SiteDetailScreenState extends ConsumerState<SiteDetailScreen> {
         backgroundColor: AppTheme.surfaceColor,
         leading: const BackButton(),
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: pages,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: _BottomButtonBar(
         items: _navItems,
         selectedIndex: _selectedIndex,
@@ -86,9 +83,7 @@ class _BottomButtonBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.surfaceColor,
-        border: const Border(
-          top: BorderSide(color: Colors.white10, width: 1),
-        ),
+        border: const Border(top: BorderSide(color: Colors.white10, width: 1)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.3),
@@ -131,8 +126,8 @@ class _BottomButtonBar extends StatelessWidget {
                           color: isSelected
                               ? AppTheme.primaryColor
                               : isSettings
-                                  ? Colors.white38
-                                  : Colors.white38,
+                              ? Colors.white38
+                              : Colors.white38,
                         ),
                         const SizedBox(height: 4),
                         Text(

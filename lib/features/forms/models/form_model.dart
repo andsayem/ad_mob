@@ -20,7 +20,7 @@ class NetlifyForm {
       id: json['id'] ?? '',
       siteId: json['site_id'] as String?,
       name: json['name'] as String?,
-      paths: json['paths'] != null ? json['paths'].toString() : null,
+      paths: json['paths']?.toString(),
       submissionCount: json['submission_count'] as int?,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'])

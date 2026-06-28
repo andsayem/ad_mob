@@ -58,8 +58,11 @@ class HooksTab extends ConsumerWidget {
                               color: AppTheme.primaryColor.withOpacity(0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(Icons.webhook,
-                                color: AppTheme.primaryColor, size: 20),
+                            child: const Icon(
+                              Icons.webhook,
+                              color: AppTheme.primaryColor,
+                              size: 20,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -78,7 +81,9 @@ class HooksTab extends ConsumerWidget {
                                   Text(
                                     hook.event!,
                                     style: const TextStyle(
-                                        color: Colors.white54, fontSize: 13),
+                                      color: Colors.white54,
+                                      fontSize: 13,
+                                    ),
                                   ),
                               ],
                             ),
@@ -86,7 +91,9 @@ class HooksTab extends ConsumerWidget {
                           if (hook.disabled == true)
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppTheme.errorColor.withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(8),
@@ -103,10 +110,11 @@ class HooksTab extends ConsumerWidget {
                           else
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color:
-                                    AppTheme.successColor.withOpacity(0.15),
+                                color: AppTheme.successColor.withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: const Text(
@@ -125,7 +133,9 @@ class HooksTab extends ConsumerWidget {
                         Text(
                           'Created: ${_formatDate(hook.createdAt!)}',
                           style: const TextStyle(
-                              color: Colors.white24, fontSize: 11),
+                            color: Colors.white24,
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ],

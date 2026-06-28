@@ -23,13 +23,15 @@ final sitesServiceProvider = Provider<SitesService>((ref) {
   return SitesService(ref.read(apiClientProvider));
 });
 
-final sitesProvider = FutureProvider.autoDispose<List<NetlifySite>>((ref) async {
+final sitesProvider = FutureProvider.autoDispose<List<NetlifySite>>((
+  ref,
+) async {
   final service = ref.read(sitesServiceProvider);
   return service.getSites();
 });
 
-final siteDetailProvider =
-    FutureProvider.autoDispose.family<NetlifySite, String>((ref, siteId) async {
-  final service = ref.read(sitesServiceProvider);
-  return service.getSiteById(siteId);
-});
+final siteDetailProvider = FutureProvider.autoDispose
+    .family<NetlifySite, String>((ref, siteId) async {
+      final service = ref.read(sitesServiceProvider);
+      return service.getSiteById(siteId);
+    });

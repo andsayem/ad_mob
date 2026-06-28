@@ -119,11 +119,7 @@ class _SectionBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        color: Colors.white60,
-        fontSize: 14,
-        height: 1.5,
-      ),
+      style: const TextStyle(color: Colors.white60, fontSize: 14, height: 1.5),
     );
   }
 }

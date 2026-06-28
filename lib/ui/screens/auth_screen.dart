@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/adaptive_banner.dart';
 import '../../features/auth/auth_provider.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -108,7 +107,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         gradient: AppTheme.headerGradient,
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: Image.asset('assets/logo.png', width: 80, height: 80),
+                      child: Image.asset(
+                        'assets/logo.png',
+                        width: 80,
+                        height: 80,
+                      ),
                     ),
                     const SizedBox(height: 32),
 
@@ -124,10 +127,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     const SizedBox(height: 8),
                     const Text(
                       'Manage your Netlify sites on the go',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white54,
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.white54),
                     ),
                     const SizedBox(height: 48),
 
@@ -139,8 +139,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       decoration: InputDecoration(
                         labelText: 'Personal Access Token',
                         labelStyle: const TextStyle(color: Colors.white54),
-                        prefixIcon:
-                            const Icon(Icons.key, color: AppTheme.primaryColor),
+                        prefixIcon: const Icon(
+                          Icons.key,
+                          color: AppTheme.primaryColor,
+                        ),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscureToken
@@ -185,18 +187,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           color: AppTheme.errorColor.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                              color: AppTheme.errorColor.withOpacity(0.3)),
+                            color: AppTheme.errorColor.withOpacity(0.3),
+                          ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline,
-                                size: 20, color: AppTheme.errorColor),
+                            const Icon(
+                              Icons.error_outline,
+                              size: 20,
+                              color: AppTheme.errorColor,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 authState.error!,
                                 style: const TextStyle(
-                                    color: AppTheme.errorColor, fontSize: 13),
+                                  color: AppTheme.errorColor,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
                           ],
@@ -223,9 +231,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-
-                    // Ad banner
-                    const AdaptiveBanner(),
                   ],
                 ),
               ),

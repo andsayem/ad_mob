@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/adaptive_banner.dart';
+import '../../core/providers.dart';
 import '../../features/sites/sites_provider.dart';
 import '../../features/sites/models/site_model.dart';
+import '../../features/subscription/subscription_provider.dart';
 import '../widgets/common_widgets.dart';
 
 class SitesListScreen extends ConsumerWidget {
@@ -17,7 +22,7 @@ class SitesListScreen extends ConsumerWidget {
     final sitesAsync = ref.watch(sitesProvider);
     final rateLimitRemaining = ref.watch(rateLimitRemainingProvider);
     final rateLimitLimit = ref.watch(rateLimitLimitProvider);
-
+    
     return Scaffold(
       appBar: GradientAppBar(
         title: 'My Sites',
@@ -44,13 +49,18 @@ class SitesListScreen extends ConsumerWidget {
               color: AppTheme.warningColor.withOpacity(0.15),
               child: Row(
                 children: [
-                  const Icon(Icons.warning_amber,
-                      size: 18, color: AppTheme.warningColor),
+                  const Icon(
+                    Icons.warning_amber,
+                    size: 18,
+                    color: AppTheme.warningColor,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'API rate limit low: $rateLimitRemaining requests remaining',
                     style: const TextStyle(
-                        color: AppTheme.warningColor, fontSize: 13),
+                      color: AppTheme.warningColor,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
@@ -109,9 +119,17 @@ class _SiteCard extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        onTap: () => context.push(
-          '/sites/${site.id}?name=${Uri.encodeComponent(site.name ?? "Site")}',
-        ),
+        onTap: () {
+          // Load interstitial ad before navigating to dashboard
+          final isPro = ref.read(isProProvider);
+          ref
+              .read(adsServiceProvider)
+              .loadInterstitial(adsShow: true, isPro: isPro);
+
+          context.push(
+            '/sites/${site.id}?name=${Uri.encodeComponent(site.name ?? "Site")}',
+          );
+        },
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -126,8 +144,11 @@ class _SiteCard extends ConsumerWidget {
                       color: AppTheme.primaryColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.language,
-                        color: AppTheme.primaryColor, size: 24),
+                    child: const Icon(
+                      Icons.language,
+                      color: AppTheme.primaryColor,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -149,7 +170,9 @@ class _SiteCard extends ConsumerWidget {
                               site.url ??
                               '',
                           style: const TextStyle(
-                              color: Colors.white38, fontSize: 13),
+                            color: Colors.white38,
+                            fontSize: 13,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -168,7 +191,9 @@ class _SiteCard extends ConsumerWidget {
                       child: Text(
                         site.repoUrl!,
                         style: const TextStyle(
-                            color: Colors.white38, fontSize: 12),
+                          color: Colors.white38,
+                          fontSize: 12,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -179,13 +204,18 @@ class _SiteCard extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(Icons.access_time,
-                        size: 14, color: Colors.white24),
+                    const Icon(
+                      Icons.access_time,
+                      size: 14,
+                      color: Colors.white24,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       _formatDate(site.updatedAt!),
-                      style:
-                          const TextStyle(color: Colors.white24, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.white24,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -193,8 +223,10 @@ class _SiteCard extends ConsumerWidget {
               if (site.ssl == true) ...[
                 const SizedBox(height: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppTheme.successColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
@@ -202,8 +234,7 @@ class _SiteCard extends ConsumerWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.lock,
-                          size: 12, color: AppTheme.successColor),
+                      Icon(Icons.lock, size: 12, color: AppTheme.successColor),
                       SizedBox(width: 4),
                       Text(
                         'HTTPS',

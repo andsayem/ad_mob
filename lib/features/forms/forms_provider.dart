@@ -18,8 +18,8 @@ final formsServiceProvider = Provider<FormsService>((ref) {
   return FormsService(ref.read(apiClientProvider));
 });
 
-final formsProvider =
-    FutureProvider.autoDispose.family<List<NetlifyForm>, String>((ref, siteId) async {
-  final service = ref.read(formsServiceProvider);
-  return service.getForms(siteId);
-});
+final formsProvider = FutureProvider.autoDispose
+    .family<List<NetlifyForm>, String>((ref, siteId) async {
+      final service = ref.read(formsServiceProvider);
+      return service.getForms(siteId);
+    });

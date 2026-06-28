@@ -29,8 +29,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final FlutterSecureStorage _secureStorage;
   final ApiClient _apiClient;
 
-  AuthNotifier(this._secureStorage, this._apiClient)
-      : super(const AuthState());
+  AuthNotifier(this._secureStorage, this._apiClient) : super(const AuthState());
 
   Future<void> checkAuth() async {
     state = state.copyWith(status: AuthStatus.loading);

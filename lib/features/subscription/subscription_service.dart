@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import '../../core/analytics_service.dart';
 
 class SubscriptionService {
   static const String monthlyId = 'netlify_monthly';
@@ -49,6 +50,10 @@ class SubscriptionService {
       await _iap.restorePurchases();
     } catch (e) {
       error.value = 'Failed to restore purchases: $e';
+      await AnalyticsService.logPurchaseFailed(
+        reason: error.value ?? 'restore_failed',
+        operation: 'restore',
+      );
     } finally {
       isLoading.value = false;
     }
@@ -57,6 +62,10 @@ class SubscriptionService {
   Future<bool> buySubscription(String productId) async {
     if (!_available) {
       error.value = 'In-app purchases not available';
+      await AnalyticsService.logPurchaseFailed(
+        reason: error.value ?? 'iap_unavailable',
+        productId: productId,
+      );
       return false;
     }
 
@@ -67,6 +76,10 @@ class SubscriptionService {
 
     if (product == null) {
       error.value = 'Product not found';
+      await AnalyticsService.logPurchaseFailed(
+        reason: error.value ?? 'product_not_found',
+        productId: productId,
+      );
       return false;
     }
 
@@ -79,6 +92,10 @@ class SubscriptionService {
     } catch (e) {
       error.value = 'Purchase failed: $e';
       isLoading.value = false;
+      await AnalyticsService.logPurchaseFailed(
+        reason: error.value ?? 'purchase_exception',
+        productId: productId,
+      );
       return false;
     }
   }
@@ -90,16 +107,36 @@ class SubscriptionService {
   }
 
   Future<void> _handlePurchase(PurchaseDetails purchase) async {
-    if (purchase.status == PurchaseStatus.purchased ||
-        purchase.status == PurchaseStatus.restored) {
+    if (purchase.status == PurchaseStatus.purchased) {
       // Verify and deliver
       isPro.value = true;
       purchases.add(purchase);
+      await AnalyticsService.logPurchaseSuccess(
+        productId: purchase.productID,
+        purchaseTime:
+            purchase.transactionDate ?? DateTime.now().toIso8601String(),
+      );
+    } else if (purchase.status == PurchaseStatus.restored) {
+      isPro.value = true;
+      purchases.add(purchase);
+      await AnalyticsService.logPurchaseRestore(
+        productId: purchase.productID,
+        purchaseTime:
+            purchase.transactionDate ?? DateTime.now().toIso8601String(),
+      );
     } else if (purchase.status == PurchaseStatus.error) {
       error.value = purchase.error?.message ?? 'Purchase failed';
       isPro.value = false;
+      await AnalyticsService.logPurchaseFailed(
+        reason: error.value ?? 'purchase_status_error',
+        productId: purchase.productID,
+      );
     } else if (purchase.status == PurchaseStatus.canceled) {
       // User cancelled
+      await AnalyticsService.logPurchaseFailed(
+        reason: 'user_canceled',
+        productId: purchase.productID,
+      );
     }
 
     if (purchase.pendingCompletePurchase) {

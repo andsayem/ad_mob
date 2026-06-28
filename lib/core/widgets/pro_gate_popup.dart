@@ -62,8 +62,11 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
               gradient: AppTheme.premiumGradient,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(Icons.workspace_premium,
-                size: 40, color: Colors.white),
+            child: const Icon(
+              Icons.workspace_premium,
+              size: 40,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 20),
 
@@ -97,18 +100,16 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: _purchasing
-                        ? null
-                        : () => _purchase(product.id),
+                    onPressed: _purchasing ? null : () => _purchase(product.id),
                     style: ElevatedButton.styleFrom(
                       backgroundColor:
                           product.id == SubscriptionService.yearlyId
-                              ? const Color(0xFFFFD700)
-                              : AppTheme.primaryColor,
+                          ? const Color(0xFFFFD700)
+                          : AppTheme.primaryColor,
                       foregroundColor:
                           product.id == SubscriptionService.yearlyId
-                              ? Colors.black
-                              : Colors.white,
+                          ? Colors.black
+                          : Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: _purchasing
@@ -120,7 +121,9 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
                         : Text(
                             '${product.title} — ${product.price}',
                             style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 15),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
                           ),
                   ),
                 ),
@@ -130,7 +133,9 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _purchasing ? null : () => _purchase(SubscriptionService.monthlyId),
+                onPressed: _purchasing
+                    ? null
+                    : () => _purchase(SubscriptionService.monthlyId),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
@@ -140,15 +145,22 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Subscribe Monthly',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    : const Text(
+                        'Subscribe Monthly',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _purchasing ? null : () => _purchase(SubscriptionService.yearlyId),
+                onPressed: _purchasing
+                    ? null
+                    : () => _purchase(SubscriptionService.yearlyId),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFFFD700),
                   foregroundColor: Colors.black,
@@ -160,8 +172,13 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Subscribe Yearly',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    : const Text(
+                        'Subscribe Yearly',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
               ),
             ),
           ],
@@ -233,7 +250,10 @@ class _FeatureRow extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: const Color(0xFFFFD700)),
           const SizedBox(width: 12),
-          Text(text, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+          Text(
+            text,
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
+          ),
         ],
       ),
     );

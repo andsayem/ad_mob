@@ -40,23 +40,32 @@ class ErrorHandler {
   static AppException _handleStatusCode(int? statusCode) {
     switch (statusCode) {
       case 401:
-        return AppException('Invalid token. Please re-authenticate.',
-            statusCode: 401);
+        return AppException(
+          'Invalid token. Please re-authenticate.',
+          statusCode: 401,
+        );
       case 403:
-        return AppException('Permission denied. Check your token permissions.',
-            statusCode: 403);
+        return AppException(
+          'Permission denied. Check your token permissions.',
+          statusCode: 403,
+        );
       case 404:
         return AppException('Resource not found.', statusCode: 404);
       case 429:
         return AppException(
-            'Rate limit exceeded. Please wait before trying again.',
-            statusCode: 429);
+          'Rate limit exceeded. Please wait before trying again.',
+          statusCode: 429,
+        );
       case 500:
-        return AppException('Netlify server error. Please try again later.',
-            statusCode: 500);
+        return AppException(
+          'Netlify server error. Please try again later.',
+          statusCode: 500,
+        );
       default:
-        return AppException('Something went wrong (HTTP $statusCode)',
-            statusCode: statusCode);
+        return AppException(
+          'Something went wrong (HTTP $statusCode)',
+          statusCode: statusCode,
+        );
     }
   }
 }

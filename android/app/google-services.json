@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1085128912823",
+    "project_id": "netlify-manager-3595d",
+    "storage_bucket": "netlify-manager-3595d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1085128912823:android:2131a739933882cc8fc232",
+        "android_client_info": {
+          "package_name": "com.oradevs.netlify_manager"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8pS6EPrk-OWCcRURmHQgebgsLsOlNzes"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

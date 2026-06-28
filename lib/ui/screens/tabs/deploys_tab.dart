@@ -76,7 +76,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                     Text(
                       '${(progress * 100).toStringAsFixed(0)}%',
                       style: const TextStyle(
-                          color: Colors.white54, fontSize: 12),
+                        color: Colors.white54,
+                        fontSize: 12,
+                      ),
                     ),
                     const SizedBox(height: 8),
                   ],
@@ -111,7 +113,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                   child: Text(
                     'Deploy ${pollingDeploy.id.substring(0, 8)}... is ${pollingDeploy.state ?? "processing"}',
                     style: const TextStyle(
-                        color: AppTheme.warningColor, fontSize: 13),
+                      color: AppTheme.warningColor,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
                 StatusBadge(status: pollingDeploy.state ?? 'unknown'),
@@ -122,12 +126,10 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
         // Deploys list
         Expanded(
           child: deploysAsync.when(
-            loading: () =>
-                const LoadingWidget(message: 'Loading deploys...'),
+            loading: () => const LoadingWidget(message: 'Loading deploys...'),
             error: (err, _) => ErrorDisplay(
               message: err.toString(),
-              onRetry: () =>
-                  ref.invalidate(deploysProvider(widget.siteId)),
+              onRetry: () => ref.invalidate(deploysProvider(widget.siteId)),
             ),
             data: (deploys) {
               if (deploys.isEmpty) {
@@ -145,16 +147,16 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                   padding: const EdgeInsets.all(16),
                   itemCount: deploys.length + 1,
                   itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return const Padding(
-                          padding: EdgeInsets.only(bottom: 10),
-                          child: AdaptiveBanner(),
-                        );
-                      }
-                      return _DeployCard(
-                        deploy: deploys[index - 1],
-                        onDelete: () => _deleteDeploy(deploys[index - 1].id),
+                    if (index == 0) {
+                      return const Padding(
+                        padding: EdgeInsets.only(bottom: 10),
+                        child: AdaptiveBanner(),
                       );
+                    }
+                    return _DeployCard(
+                      deploy: deploys[index - 1],
+                      onDelete: () => _deleteDeploy(deploys[index - 1].id),
+                    );
                   },
                 ),
               );
@@ -184,9 +186,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
       ref.invalidate(deploysProvider(widget.siteId));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to trigger deploy: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to trigger deploy: $e')));
       }
     }
   }
@@ -212,8 +214,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
         widget.siteId,
         file,
         onProgress: (sent, total) {
-          ref.read(uploadProgressProvider.notifier).state =
-              total > 0 ? sent / total : 0;
+          ref.read(uploadProgressProvider.notifier).state = total > 0
+              ? sent / total
+              : 0;
         },
       );
 
@@ -230,9 +233,9 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
     } catch (e) {
       setState(() => _isUploading = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
       }
     }
   }
@@ -253,8 +256,10 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete',
-                style: TextStyle(color: AppTheme.errorColor)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppTheme.errorColor),
+            ),
           ),
         ],
       ),
@@ -267,16 +272,16 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
       await service.deleteDeploy(deployId);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Deploy deleted')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Deploy deleted')));
       }
       ref.invalidate(deploysProvider(widget.siteId));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to delete deploy: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to delete deploy: $e')));
       }
     }
   }
@@ -286,10 +291,7 @@ class _DeployCard extends StatelessWidget {
   final NetlifyDeploy deploy;
   final VoidCallback? onDelete;
 
-  const _DeployCard({
-    required this.deploy,
-    this.onDelete,
-  });
+  const _DeployCard({required this.deploy, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -307,8 +309,7 @@ class _DeployCard extends StatelessWidget {
                 if (deploy.deployTime != null)
                   Text(
                     '${deploy.deployTime}s',
-                    style:
-                        const TextStyle(color: Colors.white38, fontSize: 12),
+                    style: const TextStyle(color: Colors.white38, fontSize: 12),
                   ),
                 if (onDelete != null) ...[
                   const SizedBox(width: 8),
@@ -317,8 +318,11 @@ class _DeployCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     child: const Padding(
                       padding: EdgeInsets.all(4),
-                      child: Icon(Icons.delete_outline,
-                          size: 18, color: Colors.white24),
+                      child: Icon(
+                        Icons.delete_outline,
+                        size: 18,
+                        color: Colors.white24,
+                      ),
                     ),
                   ),
                 ],
@@ -354,7 +358,9 @@ class _DeployCard extends StatelessWidget {
                     child: Text(
                       deploy.commitMessage!,
                       style: const TextStyle(
-                          color: Colors.white38, fontSize: 12),
+                        color: Colors.white38,
+                        fontSize: 12,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -370,8 +376,7 @@ class _DeployCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     deploy.branch!,
-                    style:
-                        const TextStyle(color: Colors.white38, fontSize: 12),
+                    style: const TextStyle(color: Colors.white38, fontSize: 12),
                   ),
                 ],
               ),
@@ -380,13 +385,15 @@ class _DeployCard extends StatelessWidget {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.info_outline,
-                      size: 14, color: Colors.white38),
+                  const Icon(
+                    Icons.info_outline,
+                    size: 14,
+                    color: Colors.white38,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     deploy.context!,
-                    style:
-                        const TextStyle(color: Colors.white38, fontSize: 12),
+                    style: const TextStyle(color: Colors.white38, fontSize: 12),
                   ),
                 ],
               ),
@@ -410,7 +417,9 @@ class _DeployCard extends StatelessWidget {
                 child: Text(
                   deploy.errorMessage!,
                   style: const TextStyle(
-                      color: AppTheme.errorColor, fontSize: 12),
+                    color: AppTheme.errorColor,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
