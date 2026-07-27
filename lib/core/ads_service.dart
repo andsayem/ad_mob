@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:easy_audience_network/easy_audience_network.dart' as meta;
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:flutter/material.dart';
 import '../ads_config.dart';
@@ -23,9 +22,6 @@ class AdsService {
   AppOpenAd? _adManagerAppOpenAd;
   AdManagerInterstitialAd? _adManagerInterstitialAd;
 
-  // Meta fields
-  meta.InterstitialAd? _metaAppOpenAd;
-  meta.InterstitialAd? _metaInterstitialAd;
   bool _metaAppOpenLoading = false;
   bool _metaInterstitialLoading = false;
   bool _metaAppOpenShowOnLoad = false;
@@ -61,10 +57,6 @@ class AdsService {
         debugPrint('   Using test ad unit IDs');
       }
     } else {
-      meta.EasyAudienceNetwork.init(
-        testingId: '130bdcb7-6d0f-40b0-9d27-b066bc3041c2',
-        testMode: adsConfig.debug,
-      );
     }
     _initialized = true;
   }
@@ -79,21 +71,8 @@ class AdsService {
     return DateTime.now().difference(lastLoadAttempt) < _metaReloadCooldown;
   }
 
-  void _scheduleMetaAppOpenReload() {
-    Future.delayed(_metaReloadCooldown, () {
-      if (_metaAppOpenAd == null && !_metaAppOpenLoading) {
-        loadAppOpenAd();
-      }
-    });
-  }
 
-  void _scheduleMetaInterstitialReload() {
-    Future.delayed(_metaReloadCooldown, () {
-      if (_metaInterstitialAd == null && !_metaInterstitialLoading) {
-        loadInterstitial();
-      }
-    });
-  }
+
 
   /// Load app-open ad.
   /// AdMob uses AppOpenAd, Meta uses InterstitialAd as app-open equivalent.
@@ -238,65 +217,7 @@ class AdsService {
       }
     } else {
       // ── Meta path (Interstitial as App-Open) ──
-      if (_metaAppOpenAd != null) {
-        if (adsShow) {
-          await showAppOpenAd(hasSubscription: hasSubscription);
-        }
-        return;
-      }
-      if (_metaAppOpenLoading) {
-        _metaAppOpenShowOnLoad = _metaAppOpenShowOnLoad || adsShow;
-        return;
-      }
-      if (_isMetaReloadCoolingDown(_metaAppOpenLastLoadAttempt)) {
-        _metaAppOpenShowOnLoad = _metaAppOpenShowOnLoad || adsShow;
-        return;
-      }
-
-      _metaAppOpenLoading = true;
-      _metaAppOpenShowOnLoad = _metaAppOpenShowOnLoad || adsShow;
-      _metaAppOpenLastLoadAttempt = DateTime.now();
-      final placementId = adsConfig.debug
-          ? meta.InterstitialAd.testPlacementId
-          : adsConfig.effectiveMetaInterstitialPlacementId;
-      final ad = meta.InterstitialAd(placementId);
-      ad.listener = meta.InterstitialAdListener(
-        onLoaded: () {
-          _metaAppOpenAd = ad;
-          _metaAppOpenLoading = false;
-          final shouldShow = _metaAppOpenShowOnLoad;
-          _metaAppOpenShowOnLoad = false;
-          print(
-            'AdsService: Meta interstitial (app-open) loaded. adsShow=$shouldShow',
-          );
-          if (shouldShow) {
-            showAppOpenAd(hasSubscription: hasSubscription);
-          } else {
-            hideLoader();
-          }
-        },
-        onDismissed: () {
-          _metaAppOpenAd = null;
-          _metaAppOpenLoading = false;
-          _metaAppOpenShowOnLoad = false;
-          hideLoader();
-          ad.destroy();
-          _scheduleMetaAppOpenReload();
-        },
-        onError: (code, message) {
-          _metaAppOpenAd = null;
-          _metaAppOpenLoading = false;
-          hideLoader();
-          print('❌ Meta App-Open Interstitial failed: $code - $message');
-          _scheduleMetaAppOpenReload();
-        },
-        onLoggingImpression: () {},
-        onClicked: () {},
-        onDisplayed: () {
-          hideLoader();
-        },
-      );
-      ad.load();
+      
     }
   }
 
@@ -396,56 +317,7 @@ class AdsService {
       }
     } else {
       // ── Meta path ──
-      if (_metaInterstitialAd != null) {
-        if (adsShow) {
-          await showInterstitial();
-        }
-        return;
-      }
-      if (_metaInterstitialLoading) {
-        _metaInterstitialShowOnLoad = _metaInterstitialShowOnLoad || adsShow;
-        return;
-      }
-      if (_isMetaReloadCoolingDown(_metaInterstitialLastLoadAttempt)) {
-        _metaInterstitialShowOnLoad = _metaInterstitialShowOnLoad || adsShow;
-        return;
-      }
-
-      _metaInterstitialLoading = true;
-      _metaInterstitialShowOnLoad = _metaInterstitialShowOnLoad || adsShow;
-      _metaInterstitialLastLoadAttempt = DateTime.now();
-      final placementId = adsConfig.debug
-          ? meta.InterstitialAd.testPlacementId
-          : adsConfig.effectiveMetaInterstitialPlacementId;
-      final ad = meta.InterstitialAd(placementId);
-      ad.listener = meta.InterstitialAdListener(
-        onLoaded: () {
-          _metaInterstitialAd = ad;
-          _metaInterstitialLoading = false;
-          final shouldShow = _metaInterstitialShowOnLoad;
-          _metaInterstitialShowOnLoad = false;
-          if (shouldShow) {
-            showInterstitial();
-          }
-        },
-        onDismissed: () {
-          _metaInterstitialAd = null;
-          _metaInterstitialLoading = false;
-          _metaInterstitialShowOnLoad = false;
-          ad.destroy();
-          _scheduleMetaInterstitialReload();
-        },
-        onError: (code, message) {
-          _metaInterstitialAd = null;
-          _metaInterstitialLoading = false;
-          print('❌ Meta Interstitial failed: $code - $message');
-          _scheduleMetaInterstitialReload();
-        },
-        onLoggingImpression: () {},
-        onClicked: () {},
-        onDisplayed: () {},
-      );
-      ad.load();
+      
     }
   }
 
@@ -460,12 +332,7 @@ class AdsService {
       try {
         _adManagerInterstitialAd!.show();
       } catch (_) {}
-    } else {
-      if (_metaInterstitialAd == null) return;
-      try {
-        _metaInterstitialAd!.show();
-      } catch (_) {}
-    }
+    } else {}
   }
 
   /// Show cached app-open ad.
@@ -477,15 +344,13 @@ class AdsService {
         _appOpenAd!.show();
       } catch (_) {}
     } else if (useAdManager) {
+      // print(_adManagerAppOpenAd == null ? 'AdManagerAppOpenAd is null' : 'AdManagerAppOpenAd is not null');
       if (_adManagerAppOpenAd == null) return;
       try {
         _adManagerAppOpenAd!.show();
       } catch (_) {}
     } else {
-      if (_metaAppOpenAd == null) return;
-      try {
-        _metaAppOpenAd!.show();
-      } catch (_) {}
+      
     }
   }
 

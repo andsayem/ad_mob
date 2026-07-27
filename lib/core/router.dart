@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'analytics_service.dart';
@@ -8,22 +9,53 @@ import '../ui/screens/site_detail_screen.dart';
 import '../ui/screens/more_apps_screen.dart';
 import '../ui/screens/privacy_policy_screen.dart';
 import '../ui/screens/settings_screen.dart';
+import '../ui/screens/onboarding_screen.dart';
+import 'providers.dart';
+
+// A ChangeNotifier that listens to the auth state stream and notifies GoRouter to refresh
+class _GoRouterRefreshNotifier extends ChangeNotifier {
+  _GoRouterRefreshNotifier(Stream<AuthState> stream) {
+    stream.listen((_) => notifyListeners());
+  }
+}
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
+  final authNotifier = ref.read(authProvider.notifier);
 
   return GoRouter(
-    initialLocation: '/auth',
+    initialLocation: '/onboarding',
+    refreshListenable: _GoRouterRefreshNotifier(authNotifier.stream),
     observers: [AnalyticsRouteObserver()],
-    redirect: (context, state) {
+    redirect: (context, state) async {
+      // Use ProviderScope.containerOf(context) to read providers from the widget tree
+      final container = ProviderScope.containerOf(context);
+      final prefs = await container.read(sharedPreferencesProvider.future);
+      final onboardingCompleted = prefs.getBool('onboarding_completed') ?? false;
+      final authState = container.read(authProvider);
       final isAuth = authState.status == AuthStatus.authenticated;
       final isOnAuth = state.matchedLocation == '/auth';
+      final isOnOnboarding = state.matchedLocation == '/onboarding';
 
-      if (!isAuth && !isOnAuth) return '/auth';
-      if (isAuth && isOnAuth) return '/sites';
+      // First: if onboarding not completed, force to onboarding (unless already there)
+      if (!onboardingCompleted && !isOnOnboarding) return '/onboarding';
+
+      // Second: if onboarding completed but auth status is still loading, don't redirect
+      if (authState.status == AuthStatus.loading) return null;
+
+      // Third: if onboarding completed but not authenticated, force to auth (unless already there)
+      if (onboardingCompleted && !isAuth && !isOnAuth) return '/auth';
+
+      // Fourth: if authenticated and on auth or onboarding, go to sites
+      if (isAuth && (isOnAuth || isOnOnboarding)) return '/sites';
+
       return null;
     },
     routes: [
+      GoRoute(
+        name: 'onboarding',
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
       GoRoute(
         name: 'auth',
         path: '/auth',

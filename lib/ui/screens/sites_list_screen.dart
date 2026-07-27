@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/adaptive_banner.dart';
 import '../../core/providers.dart';
 import '../../features/sites/sites_provider.dart';
 import '../../features/sites/models/site_model.dart';
@@ -88,15 +86,9 @@ class SitesListScreen extends ConsumerWidget {
                   color: AppTheme.primaryColor,
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: sites.length + 1,
+                    itemCount: sites.length,
                     itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: AdaptiveBanner(),
-                        );
-                      }
-                      return _SiteCard(site: sites[index - 1]);
+                      return _SiteCard(site: sites[index]);
                     },
                   ),
                 );

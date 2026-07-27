@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod/legacy.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import 'models/deploy_model.dart';

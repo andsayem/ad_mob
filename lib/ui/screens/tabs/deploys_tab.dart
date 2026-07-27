@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
@@ -44,13 +43,13 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _isUploading ? null : () => _uploadDeploy(),
-                      icon: const Icon(Icons.upload_file, size: 18),
-                      label: const Text('Upload ZIP'),
-                    ),
-                  ),
+                  // Expanded(
+                  //   child: OutlinedButton.icon(
+                  //     onPressed: _isUploading ? null : () => _uploadDeploy(),
+                  //     icon: const Icon(Icons.upload_file, size: 18),
+                  //     label: const Text('Upload ZIP'),
+                  //   ),
+                  // ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -193,52 +192,52 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
     }
   }
 
-  Future<void> _uploadDeploy() async {
-    final allowed = await showProGate(context, ref);
-    if (!allowed) return;
+  // Future<void> _uploadDeploy() async {
+  //   final allowed = await showProGate(context, ref);
+  //   if (!allowed) return;
 
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['zip'],
-      );
+  //   try {
+  //     final result = await FilePicker.platform.pickFiles(
+  //       type: FileType.custom,
+  //       allowedExtensions: ['zip'],
+  //     );
 
-      if (result == null || result.files.single.path == null) return;
+  //     if (result == null || result.files.single.path == null) return;
 
-      setState(() => _isUploading = true);
+  //     setState(() => _isUploading = true);
 
-      final file = File(result.files.single.path!);
-      final service = ref.read(deploysServiceProvider);
+  //     final file = File(result.files.single.path!);
+  //     final service = ref.read(deploysServiceProvider);
 
-      final deploy = await service.uploadDeploy(
-        widget.siteId,
-        file,
-        onProgress: (sent, total) {
-          ref.read(uploadProgressProvider.notifier).state = total > 0
-              ? sent / total
-              : 0;
-        },
-      );
+  //     final deploy = await service.uploadDeploy(
+  //       widget.siteId,
+  //       file,
+  //       onProgress: (sent, total) {
+  //         ref.read(uploadProgressProvider.notifier).state = total > 0
+  //             ? sent / total
+  //             : 0;
+  //       },
+  //     );
 
-      setState(() => _isUploading = false);
+  //     setState(() => _isUploading = false);
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Deploy uploaded successfully!')),
-        );
-      }
+  //     if (mounted) {
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         const SnackBar(content: Text('Deploy uploaded successfully!')),
+  //       );
+  //     }
 
-      ref.read(deployPollingProvider.notifier).startPolling(deploy.id);
-      ref.invalidate(deploysProvider(widget.siteId));
-    } catch (e) {
-      setState(() => _isUploading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
-      }
-    }
-  }
+  //     ref.read(deployPollingProvider.notifier).startPolling(deploy.id);
+  //     ref.invalidate(deploysProvider(widget.siteId));
+  //   } catch (e) {
+  //     setState(() => _isUploading = false);
+  //     if (mounted) {
+  //       ScaffoldMessenger.of(
+  //         context,
+  //       ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+  //     }
+  //   }
+  // }
 
   Future<void> _deleteDeploy(String deployId) async {
     final allowed = await showProGate(context, ref);

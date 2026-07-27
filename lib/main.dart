@@ -1,10 +1,10 @@
-import 'package:easy_audience_network/easy_audience_network.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:netlify_manager/ads_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upgrader/upgrader.dart';
 import 'firebase_options.dart';
 import 'core/theme.dart';
@@ -13,11 +13,23 @@ import 'core/providers.dart';
 import 'features/auth/auth_provider.dart';
 import 'features/subscription/subscription_provider.dart';
 
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError('Initialize in main()');
+});
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const ProviderScope(child: NetlifyManagerApp()));
+  // Initialize SharedPreferences
+  final prefs = await SharedPreferences.getInstance();
+      // await prefs.setBool('onboarding_completed', false);
+  runApp(ProviderScope(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+    ],
+    child: const NetlifyManagerApp(),
+  ));
 }
 
 class NetlifyManagerApp extends ConsumerStatefulWidget {
@@ -37,10 +49,7 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       MobileAds.instance.initialize();
     } else {
       // For Meta, initialization is handled inside AdsService and the ad widgets (no need to change anything here for testing).
-      EasyAudienceNetwork.init(
-        testingId: "130bdcb7-6d0f-40b0-9d27-b066bc3041c2",
-        testMode: adsConfig.debug,
-      );
+      
     }
     // Check authentication status
     Future.microtask(() {
@@ -61,9 +70,6 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       final ads = ref.read(adsServiceProvider);
       await ads.initialize();
 
-      if (!subService.isPro.value) {
-        ads.loadAppOpenAd(adsShow: true, isPro: false);
-      }
     });
   }
 
@@ -73,15 +79,6 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
     super.dispose();
   }
 
-  // @override
-  // void didChangeAppLifecycleState(AppLifecycleState state) {
-  //   if (state == AppLifecycleState.resumed) {
-  //     final isPro = ref.read(isProProvider);
-  //     if (!isPro) {
-  //       ref.read(adsServiceProvider).showAppOpenAd();
-  //     }
-  //   }
-  // }
 
   @override
   Widget build(BuildContext context) {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:easy_audience_network/easy_audience_network.dart' as meta;
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../features/subscription/subscription_provider.dart';
 import '../../ads_config.dart';
@@ -38,55 +37,11 @@ class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner> {
     if (useAdmob || useAdManager) {
       _loadAd();
     } else {
-      _ensureMetaBannerAd();
     }
   }
 
-  @override
-  void didUpdateWidget(covariant AdaptiveBanner oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!useAdmob &&
-        !useAdManager &&
-        oldWidget.overrideUnitId != widget.overrideUnitId) {
-      _ensureMetaBannerAd(forceRebuild: true);
-    }
-  }
 
-  void _ensureMetaBannerAd({bool forceRebuild = false}) {
-    final placementId = adsConfig.debug
-        ? meta.BannerAd.testPlacementId
-        : (widget.overrideUnitId ?? adsConfig.effectiveMetaBannerPlacementId);
 
-    if (!forceRebuild &&
-        _metaBannerAd != null &&
-        _metaPlacementId == placementId) {
-      return;
-    }
-
-    _metaPlacementId = placementId;
-    _metaLoadFailed = false;
-    _metaBannerAd = meta.BannerAd(
-      placementId: placementId,
-      bannerSize: meta.BannerSize.MEDIUM_RECTANGLE,
-      listener: meta.BannerAdListener(
-        onError: (code, message) {
-          debugPrint('❌ Meta BannerAd error: $code - $message');
-          if (!mounted) return;
-          setState(() {
-            _metaLoadFailed = true;
-          });
-        },
-        onLoaded: () {
-          if (!mounted) return;
-          setState(() {
-            _metaLoadFailed = false;
-          });
-        },
-        onClicked: () {},
-        onLoggingImpression: () {},
-      ),
-    );
-  }
 
   void _loadAd() async {
     // Don't load ads for Pro users
@@ -208,15 +163,7 @@ class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner> {
   Widget build(BuildContext context) {
     final isPro = ref.watch(isProProvider);
 
-    // For non-AdMob/AdManager providers (Meta)
-    if (!useAdmob && !useAdManager) {
-      if (isPro || _metaLoadFailed) return const SizedBox.shrink();
-      _ensureMetaBannerAd();
-      return SizedBox(
-        height: 250,
-        child: _metaBannerAd ?? const SizedBox.shrink(),
-      );
-    }
+
 
     // For AdMob/AdManager: handle orientation changes and display ad
     return OrientationBuilder(

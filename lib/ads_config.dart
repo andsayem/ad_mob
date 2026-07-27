@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 enum AdProvider { admob, adManager, meta }
 
 /// Switch between ad providers easily here.
-const AdProvider adProvider = AdProvider.admob;
+const AdProvider adProvider = AdProvider.adManager;
 
 /// Top-level helper getters to avoid breaking existing references in other files.
 bool get useAdmob => adProvider == AdProvider.admob;
