@@ -33,13 +33,15 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        
+        <!-- ad manager -->
         <meta-data
               android:name="com.google.android.gms.ads.APPLICATION_ID"
-              android:value="ca-app-pub-9548411692641131~5507247275"/>
-        <!-- ad manager -->
-        <!-- <meta-data
+              android:value="ca-app-pub-9807820378544612~8370161791"/>
+            
+            <!-- <meta-data
               android:name="com.google.android.gms.ads.APPLICATION_ID"
-              android:value="ca-app-pub-9807820378544612~8370161791"/> -->
+              android:value="ca-app-pub-9548411692641131~5507247275"/> -->
         
     </application>
     <!-- Required to query activities that can process text, see:

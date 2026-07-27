@@ -95,7 +95,6 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       builder: EasyLoading.init(
         builder: (context, child) {
           return UpgradeAlert(
-            upgrader: Upgrader(minAppVersion: '3.2.0'),
             child: child ?? const SizedBox.shrink(),
           );
         },

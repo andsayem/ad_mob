@@ -24,7 +24,7 @@ class AdsConfig {
 
   /// Real AdMob Banner Ad Unit ID (replace with your real ID for production).
   static const String realBannerAdUnitId =
-      'ca-app-pub-9548411692641131/8527483002'; // Google test ID
+      'ca-app-pub-9548411692641131/4824508307'; // Google test ID
 
   /// Test AdMob Banner Ad Unit ID (Google official test ID).
   static const String testBannerAdUnitId =
@@ -33,7 +33,7 @@ class AdsConfig {
   // appOpenAdUnitId
   /// Real AdMob App Open Ad Unit ID (replace with your real ID for production).
   static const String realAppOpenAdUnitId =
-      'ca-app-pub-9548411692641131/1649037868'; // Google test ID
+      'ca-app-pub-9548411692641131/1644379415'; // Google test ID
   /// Test AdMob App Open Ad Unit ID (Google official test ID).
   static const String testAppOpenAdUnitId =
       'ca-app-pub-3940256099942544/9257395921';
@@ -41,7 +41,7 @@ class AdsConfig {
   // interstitialAdUnitId
   /// Real AdMob Interstitial Ad Unit ID (replace with your real ID for production).
   static const String realInterstitialAdUnitId =
-      'ca-app-pub-9548411692641131/9648992989'; // Google test ID
+      'ca-app-pub-9548411692641131/9411188792'; // Google test ID
   /// Test AdMob Interstitial Ad Unit ID (Google official test ID).
   static const String testInterstitialAdUnitId =
       'ca-app-pub-3940256099942544/1033173712';
