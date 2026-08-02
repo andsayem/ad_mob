@@ -10,6 +10,12 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 /// Meta Audience Network does not have a dedicated app-open format.
 class AdsService {
   bool _initialized = false;
+  Completer<void>? _initCompleter;
+
+  /// Tracks an in-flight app-open load so [showAppOpenAd] can wait briefly
+  /// for it instead of silently giving up when the ad isn't cached yet.
+  Completer<void>? _appOpenLoadCompleter;
+  static const Duration _appOpenShowWaitTimeout = Duration(seconds: 5);
   static const Duration _metaReloadCooldown = Duration(seconds: 30);
 
   // AdMob fields
@@ -29,8 +35,19 @@ class AdsService {
   DateTime? _metaAppOpenLastLoadAttempt;
   DateTime? _metaInterstitialLastLoadAttempt;
 
+  /// Resolves once [initialize] has completed. Lets callers (e.g. the
+  /// onboarding preload) wait for the SDK instead of guessing with a delay.
+  Future<void> get initialized {
+    if (_initialized) return Future.value();
+    _initCompleter ??= Completer<void>();
+    return _initCompleter!.future;
+  }
+
   Future<void> initialize() async {
     if (_initialized) return;
+    // If initialization is already running, just await its result.
+    if (_initCompleter != null) return _initCompleter!.future;
+    _initCompleter = Completer<void>();
     if (useAdmob || useAdManager) {
       try {
         if (adsConfig.debug) {
@@ -59,6 +76,9 @@ class AdsService {
     } else {
     }
     _initialized = true;
+    if (_initCompleter != null && !_initCompleter!.isCompleted) {
+      _initCompleter!.complete();
+    }
   }
 
   String get _appOpenUnitId => adsConfig.effectiveAppOpenAdUnitId;
@@ -69,6 +89,71 @@ class AdsService {
   bool _isMetaReloadCoolingDown(DateTime? lastLoadAttempt) {
     if (lastLoadAttempt == null) return false;
     return DateTime.now().difference(lastLoadAttempt) < _metaReloadCooldown;
+  }
+
+  /// Resolve any waiter in [showAppOpenAd]. Called on both load success and
+  /// failure so nobody awaiting an in-flight load hangs forever.
+  void _completeAppOpenLoad() {
+    if (_appOpenLoadCompleter != null && !_appOpenLoadCompleter!.isCompleted) {
+      _appOpenLoadCompleter!.complete();
+    }
+    _appOpenLoadCompleter = null;
+  }
+
+  /// Whether a cached app-open ad is ready to show for the active provider.
+  bool get _hasAppOpenAd {
+    if (useAdmob) return _appOpenAd != null;
+    if (useAdManager) return _adManagerAppOpenAd != null;
+    return false;
+  }
+
+  /// Load the app-open ad, retrying up to [maxAttempts] times on failure.
+  ///
+  /// Ad loads are callback-based, so each attempt waits for its own result
+  /// (success *or* failure) before deciding to retry. A short [retryDelay] is
+  /// inserted between attempts to avoid hammering the ad server.
+  Future<void> loadAppOpenAdWithRetry({
+    bool adsShow = false,
+    bool hasSubscription = false,
+    bool isPro = false,
+    int maxAttempts = 3,
+    Duration retryDelay = const Duration(seconds: 2),
+    Duration perAttemptTimeout = const Duration(seconds: 15),
+  }) async {
+    if (isPro || hasSubscription) return;
+    if (_hasAppOpenAd) return;
+
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (_hasAppOpenAd) return;
+
+      await loadAppOpenAd(
+        adsShow: adsShow,
+        hasSubscription: hasSubscription,
+        isPro: isPro,
+      );
+
+      // Wait for this attempt to actually resolve (the load result arrives via
+      // a callback, not via the awaited Future above).
+      final pending = _appOpenLoadCompleter;
+      if (pending != null) {
+        try {
+          await pending.future.timeout(perAttemptTimeout);
+        } catch (_) {
+          // Timed out waiting — treat this attempt as failed.
+        }
+      }
+
+      if (_hasAppOpenAd) {
+        debugPrint('✅ App-open ad loaded on attempt $attempt');
+        return;
+      }
+
+      debugPrint('⚠️ App-open ad attempt $attempt/$maxAttempts did not load');
+      if (attempt < maxAttempts) {
+        await Future.delayed(retryDelay);
+      }
+    }
+    debugPrint('❌ App-open ad failed to load after $maxAttempts attempts');
   }
 
 
@@ -120,6 +205,7 @@ class AdsService {
       }
       if (_appOpenAdLoading) return;
       _appOpenAdLoading = true;
+      _appOpenLoadCompleter ??= Completer<void>();
       try {
         await AppOpenAd.load(
           adUnitId: _appOpenUnitId,
@@ -128,6 +214,7 @@ class AdsService {
             onAdLoaded: (ad) {
               _appOpenAd = ad;
               _appOpenAdLoading = false;
+              _completeAppOpenLoad();
               print('AdsService: AppOpenAd loaded. adsShow=$adsShow');
               ad.fullScreenContentCallback = FullScreenContentCallback(
                 onAdShowedFullScreenContent: (ad) {
@@ -151,6 +238,7 @@ class AdsService {
             onAdFailedToLoad: (err) {
               _appOpenAdLoading = false;
               _appOpenAd = null;
+              _completeAppOpenLoad();
               hideLoader();
               print(
                 '❌ AppOpenAd failed to load: Code ${err.code} - ${err.message}',
@@ -161,6 +249,7 @@ class AdsService {
       } catch (_) {
         _appOpenAdLoading = false;
         _appOpenAd = null;
+        _completeAppOpenLoad();
         hideLoader();
       }
     } else if (useAdManager) {
@@ -174,6 +263,7 @@ class AdsService {
       }
       if (_appOpenAdLoading) return;
       _appOpenAdLoading = true;
+      _appOpenLoadCompleter ??= Completer<void>();
       try {
         await AppOpenAd.loadWithAdManagerAdRequest(
           adUnitId: _appOpenUnitId,
@@ -182,6 +272,7 @@ class AdsService {
             onAdLoaded: (ad) {
               _adManagerAppOpenAd = ad;
               _appOpenAdLoading = false;
+              _completeAppOpenLoad();
               print('AdsService: AdManagerAppOpenAd loaded. adsShow=$adsShow');
               ad.fullScreenContentCallback = FullScreenContentCallback(
                 onAdShowedFullScreenContent: (ad) {
@@ -203,6 +294,7 @@ class AdsService {
             onAdFailedToLoad: (err) {
               _appOpenAdLoading = false;
               _adManagerAppOpenAd = null;
+              _completeAppOpenLoad();
               hideLoader();
               print(
                 '❌ AdManagerAppOpenAd failed to load: Code ${err.code} - ${err.message}',
@@ -213,6 +305,7 @@ class AdsService {
       } catch (_) {
         _appOpenAdLoading = false;
         _adManagerAppOpenAd = null;
+        _completeAppOpenLoad();
         hideLoader();
       }
     } else {
@@ -335,9 +428,21 @@ class AdsService {
     } else {}
   }
 
-  /// Show cached app-open ad.
+  /// Show cached app-open ad. If a load is still in flight, wait a short
+  /// window for it to finish before giving up — this fixes the race where the
+  /// user completes onboarding before the preloaded ad has finished loading.
   Future<void> showAppOpenAd({bool hasSubscription = false}) async {
     if (hasSubscription) return;
+
+    final pending = _appOpenLoadCompleter;
+    if (pending != null) {
+      try {
+        await pending.future.timeout(_appOpenShowWaitTimeout);
+      } catch (_) {
+        // Timed out waiting for the load — proceed without an ad.
+      }
+    }
+
     if (useAdmob) {
       if (_appOpenAd == null) return;
       try {
@@ -350,7 +455,7 @@ class AdsService {
         _adManagerAppOpenAd!.show();
       } catch (_) {}
     } else {
-      
+
     }
   }
 

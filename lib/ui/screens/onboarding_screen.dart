@@ -58,23 +58,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    // Pre-load app-open ad during onboarding so it's ready when user completes onboarding
-    // load after 1 sec
-    Future.delayed(const Duration(seconds: 1), () => _preloadAppOpenAd());
+    // Pre-load app-open ad during onboarding so it's ready when the user
+    // completes onboarding. No arbitrary delay needed — _preloadAppOpenAd
+    // awaits AdsService.initialized, which is why the ad previously only
+    // loaded "sometimes" (it raced against ads.initialize() finishing).
+    Future.microtask(_preloadAppOpenAd);
   }
 
   Future<void> _preloadAppOpenAd() async {
     debugPrint('Preloading app-open ad...');
     try {
       final container = ProviderScope.containerOf(context);
+      final adsService = container.read(adsServiceProvider);
+
+      // Wait until the Ads SDK is initialized. Without this, loadAppOpenAd
+      // bails out early via its `!_initialized` guard whenever init hasn't
+      // finished yet — the root cause of the intermittent loading.
+      await adsService.initialized;
+
       final prefs = await container.read(sharedPreferencesProvider.future);
       final onboardingCompleted =
           prefs.getBool('onboarding_completed') ?? false;
       if (!onboardingCompleted) {
-        final adsService = ref.read(adsServiceProvider);
-        final isPro = ref.read(isProProvider);
+        // Read via the container (not `ref`) so this still works if the widget
+        // is disposed while we were awaiting initialization above.
+        final isPro = container.read(isProProvider);
         debugPrint('isPro: $isPro, adsService: $adsService');
-        await adsService.loadAppOpenAd(adsShow: false, isPro: isPro);
+        // Retry up to 3 times — ad loads can fail transiently (network blip,
+        // momentary no-fill), so a single attempt is often not enough.
+        await adsService.loadAppOpenAdWithRetry(
+          adsShow: false,
+          isPro: isPro,
+          maxAttempts: 3,
+        );
         debugPrint('App-open ad preload completed');
       }
     } catch (e) {
