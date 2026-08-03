@@ -15,7 +15,18 @@ class AdsService {
   /// Tracks an in-flight app-open load so [showAppOpenAd] can wait briefly
   /// for it instead of silently giving up when the ad isn't cached yet.
   Completer<void>? _appOpenLoadCompleter;
-  static const Duration _appOpenShowWaitTimeout = Duration(seconds: 5);
+  static const Duration _appOpenShowWaitTimeout = Duration(seconds: 30);
+
+  /// When an app-open ad was last shown, used to enforce [appOpenShowCooldown].
+  DateTime? _lastAppOpenShownAt;
+
+  /// Minimum time the app must stay backgrounded before an app-open ad is
+  /// shown on resume. Prevents showing during quick in-app transitions, which
+  /// is what causes accidental clicks and inflated CTR.
+  static const Duration appOpenMinBackground = Duration(seconds: 5);
+
+  /// Minimum gap between two app-open shows.
+  static const Duration appOpenShowCooldown = Duration(minutes: 3);
   static const Duration _metaReloadCooldown = Duration(seconds: 30);
 
   // AdMob fields
@@ -23,6 +34,10 @@ class AdsService {
   bool _appOpenAdLoading = false;
   InterstitialAd? _interstitialAd;
   bool _interstitialLoading = false;
+
+  /// Tracks an in-flight interstitial load so [loadInterstitialWithRetry] and
+  /// [showInterstitial] can wait for the callback-based result.
+  Completer<void>? _interstitialLoadCompleter;
 
   // Ad Manager fields
   AppOpenAd? _adManagerAppOpenAd;
@@ -48,36 +63,46 @@ class AdsService {
     // If initialization is already running, just await its result.
     if (_initCompleter != null) return _initCompleter!.future;
     _initCompleter = Completer<void>();
-    if (useAdmob || useAdManager) {
-      try {
-        if (adsConfig.debug) {
-          final testDevices = ['130bdcb7-6d0f-40b0-9d27-b066bc3041c2'];
+    try {
+      if (useAdmob || useAdManager) {
+        try {
+          if (adsConfig.debug) {
+            final testDevices = ['130bdcb7-6d0f-40b0-9d27-b066bc3041c2'];
 
-          await MobileAds.instance.updateRequestConfiguration(
-            RequestConfiguration(
-              testDeviceIds: testDevices,
-              tagForChildDirectedTreatment:
-                  TagForChildDirectedTreatment.unspecified,
-            ),
-          );
-          debugPrint('✅ Ads: Test device configured - $testDevices');
+            await MobileAds.instance.updateRequestConfiguration(
+              RequestConfiguration(
+                testDeviceIds: testDevices,
+                tagForChildDirectedTreatment:
+                    TagForChildDirectedTreatment.unspecified,
+              ),
+            );
+            debugPrint('✅ Ads: Test device configured - $testDevices');
+          }
+        } catch (e) {
+          debugPrint('⚠️ Failed to update request configuration: $e');
         }
-      } catch (e) {
-        debugPrint('⚠️ Failed to update request configuration: $e');
-      }
 
-      await MobileAds.instance.initialize();
-      debugPrint('✅ Ads: MobileAds initialized');
-      debugPrint('   Provider: ${useAdManager ? "Ad Manager" : "AdMob"}');
-      debugPrint('   Debug Mode: ${adsConfig.debug}');
-      if (adsConfig.debug) {
-        debugPrint('   Using test ad unit IDs');
+        await MobileAds.instance.initialize();
+        debugPrint('✅ Ads: MobileAds initialized');
+        debugPrint('   Provider: ${useAdManager ? "Ad Manager" : "AdMob"}');
+        debugPrint('   Debug Mode: ${adsConfig.debug}');
+        if (adsConfig.debug) {
+          debugPrint('   Using test ad unit IDs');
+        }
+      } else {
       }
-    } else {
-    }
-    _initialized = true;
-    if (_initCompleter != null && !_initCompleter!.isCompleted) {
-      _initCompleter!.complete();
+      _initialized = true;
+    } catch (e) {
+      debugPrint('⚠️ Ads initialization error: $e');
+      // Even on failure, mark initialized so waiting ad loads proceed —
+      // MobileAds.instance.initialize() is also called from main() and a
+      // load attempt is still better than blocking forever.
+      _initialized = true;
+    } finally {
+      // Always complete so nobody awaiting [initialized] hangs forever.
+      if (!_initCompleter!.isCompleted) {
+        _initCompleter!.complete();
+      }
     }
   }
 
@@ -98,6 +123,18 @@ class AdsService {
       _appOpenLoadCompleter!.complete();
     }
     _appOpenLoadCompleter = null;
+  }
+
+  /// Reload the next app-open ad after one was shown/dismissed or failed to
+  /// show. Without this, the cache stays empty and [canShowAppOpenOnResume]
+  /// can never pass again ("ad not showing" after the first resume).
+  void _scheduleAppOpenReload() {
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!_hasAppOpenAd && _appOpenLoadCompleter == null) {
+        debugPrint('🔁 Reloading next app-open ad...');
+        loadAppOpenAdWithRetry(maxAttempts: 2);
+      }
+    });
   }
 
   /// Whether a cached app-open ad is ready to show for the active provider.
@@ -168,6 +205,7 @@ class AdsService {
     bool isPro = false,
   }) async {
     // Don't load ads for Pro users
+    // print('loadAppOpenAd called with isPro=$isPro, hasSubscription=$hasSubscription, adsShow=$adsShow, _initialized=$_initialized');
     if (isPro) {
       debugPrint('⏭️ Skipping app-open ad load for Pro user');
       return;
@@ -187,9 +225,23 @@ class AdsService {
       } catch (_) {}
     }
 
-    if (hasSubscription || !_initialized) {
+    if (hasSubscription) {
       hideLoader();
       return;
+    }
+
+    // Ensure the SDK is initialized before loading. Previously this bailed
+    // out when `_initialized` was false — but callers like the app-resume
+    // handler can fire before main()'s async init finishes, so the ad never
+    // loaded. Now: if init is running, await it; if it never started, start it.
+    if (!_initialized) {
+      try {
+        await initialize().timeout(const Duration(seconds: 15));
+      } catch (_) {
+        debugPrint('⚠️ Ads SDK not initialized in time; skipping app-open load');
+        hideLoader();
+        return;
+      }
     }
 
     showLoader();
@@ -215,7 +267,7 @@ class AdsService {
               _appOpenAd = ad;
               _appOpenAdLoading = false;
               _completeAppOpenLoad();
-              print('AdsService: AppOpenAd loaded. adsShow=$adsShow');
+              // print('AdsService: AppOpenAd loaded. adsShow=$adsShow');
               ad.fullScreenContentCallback = FullScreenContentCallback(
                 onAdShowedFullScreenContent: (ad) {
                   hideLoader();
@@ -223,12 +275,13 @@ class AdsService {
                 onAdDismissedFullScreenContent: (ad) {
                   _appOpenAd = null;
                   hideLoader();
-                  // loadAppOpenAd();
+                  _scheduleAppOpenReload();
                 },
                 onAdFailedToShowFullScreenContent: (ad, err) {
                   _appOpenAd = null;
                   hideLoader();
-                  // loadAppOpenAd();
+                  debugPrint('❌ AppOpenAd failed to show: $err');
+                  _scheduleAppOpenReload();
                 },
               );
               if (adsShow) {
@@ -281,10 +334,13 @@ class AdsService {
                 onAdDismissedFullScreenContent: (ad) {
                   _adManagerAppOpenAd = null;
                   hideLoader();
+                  _scheduleAppOpenReload();
                 },
                 onAdFailedToShowFullScreenContent: (ad, err) {
                   _adManagerAppOpenAd = null;
                   hideLoader();
+                  debugPrint('❌ AdManager AppOpenAd failed to show: $err');
+                  _scheduleAppOpenReload();
                 },
               );
               if (adsShow) {
@@ -324,12 +380,24 @@ class AdsService {
       debugPrint('⏭️ Skipping interstitial ad load for Pro user');
       return;
     }
-    if (!_initialized) return;
+    // Wait for (or start) SDK init instead of silently bailing — see the
+    // same guard in [loadAppOpenAd].
+    if (!_initialized) {
+      try {
+        await initialize().timeout(const Duration(seconds: 15));
+      } catch (_) {
+        debugPrint(
+          '⚠️ Ads SDK not initialized in time; skipping interstitial load',
+        );
+        return;
+      }
+    }
 
     if (useAdmob) {
       // ── AdMob path ──
       if (_interstitialAd != null || _interstitialLoading) return;
       _interstitialLoading = true;
+      _interstitialLoadCompleter ??= Completer<void>();
       try {
         await InterstitialAd.load(
           adUnitId: _interstitialUnitId,
@@ -338,6 +406,7 @@ class AdsService {
             onAdLoaded: (ad) {
               _interstitialAd = ad;
               _interstitialLoading = false;
+              _completeInterstitialLoad();
               ad.fullScreenContentCallback = FullScreenContentCallback(
                 onAdDismissedFullScreenContent: (ad) {
                   _interstitialAd = null;
@@ -357,6 +426,7 @@ class AdsService {
             onAdFailedToLoad: (err) {
               _interstitialLoading = false;
               _interstitialAd = null;
+              _completeInterstitialLoad();
               print(
                 '❌ Interstitial failed to load: Code ${err.code} - ${err.message}',
               );
@@ -366,11 +436,13 @@ class AdsService {
       } catch (_) {
         _interstitialLoading = false;
         _interstitialAd = null;
+        _completeInterstitialLoad();
       }
     } else if (useAdManager) {
       // ── Ad Manager path ──
       if (_adManagerInterstitialAd != null || _interstitialLoading) return;
       _interstitialLoading = true;
+      _interstitialLoadCompleter ??= Completer<void>();
       try {
         await AdManagerInterstitialAd.load(
           adUnitId: _interstitialUnitId,
@@ -379,6 +451,7 @@ class AdsService {
             onAdLoaded: (ad) {
               _adManagerInterstitialAd = ad;
               _interstitialLoading = false;
+              _completeInterstitialLoad();
               ad.fullScreenContentCallback = FullScreenContentCallback(
                 onAdDismissedFullScreenContent: (ad) {
                   _adManagerInterstitialAd = null;
@@ -398,6 +471,7 @@ class AdsService {
             onAdFailedToLoad: (err) {
               _interstitialLoading = false;
               _adManagerInterstitialAd = null;
+              _completeInterstitialLoad();
               print(
                 '❌ AdManager Interstitial failed to load: Code ${err.code} - ${err.message}',
               );
@@ -407,6 +481,7 @@ class AdsService {
       } catch (_) {
         _interstitialLoading = false;
         _adManagerInterstitialAd = null;
+        _completeInterstitialLoad();
       }
     } else {
       // ── Meta path ──
@@ -414,7 +489,70 @@ class AdsService {
     }
   }
 
+  /// Resolve any waiter awaiting an in-flight interstitial load. Called on
+  /// both success and failure so nobody awaiting a load hangs forever.
+  void _completeInterstitialLoad() {
+    if (_interstitialLoadCompleter != null &&
+        !_interstitialLoadCompleter!.isCompleted) {
+      _interstitialLoadCompleter!.complete();
+    }
+    _interstitialLoadCompleter = null;
+  }
+
+  /// Whether a cached interstitial is ready to show for the active provider.
+  bool get _hasInterstitialAd {
+    if (useAdmob) return _interstitialAd != null;
+    if (useAdManager) return _adManagerInterstitialAd != null;
+    return false;
+  }
+
+  /// Load an interstitial, retrying up to [maxAttempts] times on failure.
+  /// Each attempt waits for the callback-based result before deciding to retry.
+  Future<void> loadInterstitialWithRetry({
+    bool adsShow = false,
+    bool isPro = false,
+    int maxAttempts = 3,
+    Duration retryDelay = const Duration(seconds: 2),
+    Duration perAttemptTimeout = const Duration(seconds: 15),
+  }) async {
+    if (isPro) return;
+    if (_hasInterstitialAd) return;
+
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (_hasInterstitialAd) return;
+
+      await loadInterstitial(adsShow: adsShow, isPro: isPro);
+
+      final pending = _interstitialLoadCompleter;
+      if (pending != null) {
+        try {
+          await pending.future.timeout(perAttemptTimeout);
+        } catch (_) {
+          // Timed out waiting — treat this attempt as failed.
+        }
+      }
+
+      if (_hasInterstitialAd) {
+        debugPrint('✅ Interstitial loaded on attempt $attempt');
+        return;
+      }
+
+      debugPrint('⚠️ Interstitial attempt $attempt/$maxAttempts did not load');
+      if (attempt < maxAttempts) {
+        await Future.delayed(retryDelay);
+      }
+    }
+    debugPrint('❌ Interstitial failed to load after $maxAttempts attempts');
+  }
+
   Future<void> showInterstitial() async {
+    // If a load is in flight, give it a short window to finish first.
+    final pending = _interstitialLoadCompleter;
+    if (pending != null) {
+      try {
+        await pending.future.timeout(_appOpenShowWaitTimeout);
+      } catch (_) {}
+    }
     if (useAdmob) {
       if (_interstitialAd == null) return;
       try {
@@ -426,6 +564,45 @@ class AdsService {
         _adManagerInterstitialAd!.show();
       } catch (_) {}
     } else {}
+  }
+
+  /// Whether an app-open ad may be shown on app resume right now.
+  ///
+  /// Enforces the two rules that keep CTR healthy and the account safe:
+  ///  1. the user must actually have been away ([appOpenMinBackground]), so we
+  ///     never pop an ad during a quick in-app transition (the accidental-click
+  ///     source); and
+  ///  2. enough time must have passed since the last show ([appOpenShowCooldown]).
+  bool canShowAppOpenOnResume({
+    required bool isPro,
+    required Duration backgroundedFor,
+  }) {
+    if (isPro) {
+      debugPrint('🚫 App-open gate: user is Pro');
+      return false;
+    }
+    print('Checking if app-open ad can be shown on resume:');
+    print('  - Backgrounded for: $backgroundedFor');
+    print('  - appOpenMinBackground: $appOpenMinBackground');
+    print('  - appOpenShowCooldown: $appOpenShowCooldown');
+    var check = backgroundedFor < appOpenMinBackground;
+    print('  - Backgrounded for < appOpenMinBackground: $check');
+    if (backgroundedFor < appOpenMinBackground) return false;
+    if (_lastAppOpenShownAt != null &&
+        DateTime.now().difference(_lastAppOpenShownAt!) < appOpenShowCooldown) {
+      debugPrint('🚫 App-open gate: cooldown active (last shown '
+          '${DateTime.now().difference(_lastAppOpenShownAt!)} ago)');
+      return false;
+    }
+    // Only if an ad is cached or a load is in flight (showAppOpenAd will wait).
+    final ready = _hasAppOpenAd || _appOpenLoadCompleter != null;
+    if (!ready) {
+      debugPrint('🚫 App-open gate: no ad cached and no load in flight');
+    } else {
+      debugPrint('✅ App-open gate passed '
+          '(cached: $_hasAppOpenAd, loading: ${_appOpenLoadCompleter != null})');
+    }
+    return ready;
   }
 
   /// Show cached app-open ad. If a load is still in flight, wait a short
@@ -444,16 +621,29 @@ class AdsService {
     }
 
     if (useAdmob) {
-      if (_appOpenAd == null) return;
+      if (_appOpenAd == null) {
+        debugPrint('🚫 showAppOpenAd: no AdMob app-open ad cached');
+        return;
+      }
       try {
         _appOpenAd!.show();
-      } catch (_) {}
+        _lastAppOpenShownAt = DateTime.now();
+        debugPrint('✅ AppOpenAd shown');
+      } catch (e) {
+        debugPrint('❌ Failed to show AppOpenAd: $e');
+      }
     } else if (useAdManager) {
-      // print(_adManagerAppOpenAd == null ? 'AdManagerAppOpenAd is null' : 'AdManagerAppOpenAd is not null');
-      if (_adManagerAppOpenAd == null) return;
+      if (_adManagerAppOpenAd == null) {
+        debugPrint('🚫 showAppOpenAd: no Ad Manager app-open ad cached');
+        return;
+      }
       try {
         _adManagerAppOpenAd!.show();
-      } catch (_) {}
+        _lastAppOpenShownAt = DateTime.now();
+        debugPrint('✅ AdManager AppOpenAd shown');
+      } catch (e) {
+        debugPrint('❌ Failed to show AdManager AppOpenAd: $e');
+      }
     } else {
 
     }
@@ -527,7 +717,17 @@ class AdsService {
       debugPrint('⏭️ Skipping native ad load for Pro user');
       return null;
     }
-    if (!_initialized || (!useAdmob && !useAdManager)) return null;
+    if (!useAdmob && !useAdManager) return null;
+    // Wait for (or start) SDK init instead of silently returning null — see
+    // the same guard in [loadAppOpenAd].
+    if (!_initialized) {
+      try {
+        await initialize().timeout(const Duration(seconds: 15));
+      } catch (_) {
+        debugPrint('⚠️ Ads SDK not initialized in time; skipping native load');
+        return null;
+      }
+    }
     try {
       final nativeAd = NativeAd(
         adUnitId: _nativeUnitId,

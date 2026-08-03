@@ -79,6 +79,38 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
     super.dispose();
   }
 
+  /// When the app last moved to the background. Used to show app-open ads on
+  /// resume only — never in response to an in-app tap (which causes accidental
+  /// clicks and an inflated CTR that Google flags as invalid traffic).
+  DateTime? _appBackgroundedAt;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // Record the start of backgrounding (don't overwrite on later states).
+      _appBackgroundedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final backgroundedAt = _appBackgroundedAt;
+      _appBackgroundedAt = null;
+      if (backgroundedAt == null) return;
+
+      final away = DateTime.now().difference(backgroundedAt);
+      final ads = ref.read(adsServiceProvider);
+      final isPro = ref.read(isProProvider);
+      debugPrint('🔄 App resumed after $away backgrounded');
+
+      if (ads.canShowAppOpenOnResume(isPro: isPro, backgroundedFor: away)) {
+        ads.showAppOpenAd(hasSubscription: isPro);
+      }
+      // Always make sure an ad is loaded/ loading for the NEXT resume —
+      // regardless of whether one was shown now. Previously the reload only
+      // ran inside the gate above, so once the cache went empty the gate
+      // could never pass again and no ad ever showed.
+      ads.loadAppOpenAdWithRetry(isPro: isPro);
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {

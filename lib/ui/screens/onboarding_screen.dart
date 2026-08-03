@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,23 +60,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    // Pre-load app-open ad during onboarding so it's ready when the user
-    // completes onboarding. No arbitrary delay needed — _preloadAppOpenAd
-    // awaits AdsService.initialized, which is why the ad previously only
-    // loaded "sometimes" (it raced against ads.initialize() finishing).
-    Future.microtask(_preloadAppOpenAd);
+    // Pre-load ads during onboarding so they're ready when needed:
+    //  - Interstitial: shown once, when the user completes onboarding.
+    //  - App-open: shown later on genuine app resume (see main.dart).
+    // Both await AdsService.initialized inside, so no arbitrary delay is
+    // needed (the old fixed 1s delay raced against ads.initialize()).
+    Future.microtask(_preloadAds);
   }
 
-  Future<void> _preloadAppOpenAd() async {
-    debugPrint('Preloading app-open ad...');
+  Future<void> _preloadAds() async {
+    debugPrint('Preloading ads...');
     try {
       final container = ProviderScope.containerOf(context);
       final adsService = container.read(adsServiceProvider);
 
-      // Wait until the Ads SDK is initialized. Without this, loadAppOpenAd
-      // bails out early via its `!_initialized` guard whenever init hasn't
-      // finished yet — the root cause of the intermittent loading.
-      await adsService.initialized;
+      // Ensure the Ads SDK is initialized. `initialize()` is idempotent: it
+      // returns immediately if done, awaits the running init if in progress,
+      // or starts it if main()'s async init microtask hasn't reached it yet.
+      await adsService.initialize();
 
       final prefs = await container.read(sharedPreferencesProvider.future);
       final onboardingCompleted =
@@ -84,17 +87,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // is disposed while we were awaiting initialization above.
         final isPro = container.read(isProProvider);
         debugPrint('isPro: $isPro, adsService: $adsService');
-        // Retry up to 3 times — ad loads can fail transiently (network blip,
-        // momentary no-fill), so a single attempt is often not enough.
-        await adsService.loadAppOpenAdWithRetry(
-          adsShow: false,
+
+        // App-open ad is shown on app resume (main.dart), not here. Preload it
+        // fire-and-forget so it's ready for the first resume without delaying
+        // the interstitial load below.
+        unawaited(adsService.loadAppOpenAdWithRetry(isPro: isPro));
+
+        // Interstitial is shown when onboarding completes — prioritize it and
+        // retry up to 3 times (loads can fail transiently / no-fill).
+        await adsService.loadInterstitialWithRetry(
           isPro: isPro,
           maxAttempts: 3,
         );
-        debugPrint('App-open ad preload completed');
+        debugPrint('Ad preload completed');
       }
     } catch (e) {
-      debugPrint('Error preloading app-open ad: $e');
+      debugPrint('Error preloading ads: $e');
     }
   }
 
@@ -120,13 +128,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await prefs.setBool('onboarding_completed', true);
     if (!mounted) return;
 
-    // Show pre-loaded app-open ad before navigating to auth
-    debugPrint('Showing pre-loaded app-open ad...');
+    // Show a one-time INTERSTITIAL at this natural transition (onboarding →
+    // app). This is CTR-safe because:
+    //  - interstitial is the correct format for a flow breakpoint (app-open is
+    //    reserved for app resume in main.dart);
+    //  - the short delay lets the "Get Started"/"Skip" tap gesture fully end
+    //    before the full-screen ad appears, so it never pops up under the
+    //    user's finger (the accidental-click cause of the ~25% app-open CTR);
+    //  - Pro users are skipped entirely.
     final adsService = ref.read(adsServiceProvider);
     final isPro = ref.read(isProProvider);
-    debugPrint('isPro: $isPro');
-    await adsService.showAppOpenAd(hasSubscription: isPro);
-    debugPrint('App-open ad shown (or skipped)');
+    if (!isPro) {
+      await Future.delayed(const Duration(milliseconds: 400));
+      if (!mounted) return;
+      await adsService.showInterstitial();
+    }
 
     if (mounted) {
       context.go('/auth');
