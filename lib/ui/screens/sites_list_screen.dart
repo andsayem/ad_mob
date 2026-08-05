@@ -1,15 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/theme.dart';
-import '../../core/providers.dart';
 import '../../features/sites/sites_provider.dart';
 import '../../features/sites/models/site_model.dart';
-import '../../features/subscription/subscription_provider.dart';
 import '../widgets/common_widgets.dart';
 
 class SitesListScreen extends ConsumerWidget {
@@ -20,7 +16,7 @@ class SitesListScreen extends ConsumerWidget {
     final sitesAsync = ref.watch(sitesProvider);
     final rateLimitRemaining = ref.watch(rateLimitRemainingProvider);
     final rateLimitLimit = ref.watch(rateLimitLimitProvider);
-    
+
     return Scaffold(
       appBar: GradientAppBar(
         title: 'My Sites',
@@ -112,12 +108,6 @@ class _SiteCard extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         onTap: () {
-          // Load interstitial ad before navigating to dashboard
-          final isPro = ref.read(isProProvider);
-          ref
-              .read(adsServiceProvider)
-              .loadInterstitial(adsShow: true, isPro: isPro);
-
           context.push(
             '/sites/${site.id}?name=${Uri.encodeComponent(site.name ?? "Site")}',
           );

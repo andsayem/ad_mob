@@ -141,7 +141,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!isPro) {
       await Future.delayed(const Duration(milliseconds: 400));
       if (!mounted) return;
-      await adsService.showInterstitial();
+      await adsService.showInterstitialAd(context: context, isPro: isPro);
     }
 
     if (mounted) {

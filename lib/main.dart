@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import 'firebase_options.dart';
 import 'core/theme.dart';
 import 'core/router.dart';
 import 'core/providers.dart';
+import 'core/ads/ads.dart';
 import 'features/auth/auth_provider.dart';
 import 'features/subscription/subscription_provider.dart';
 
@@ -23,13 +26,13 @@ void main() async {
 
   // Initialize SharedPreferences
   final prefs = await SharedPreferences.getInstance();
-      // await prefs.setBool('onboarding_completed', false);
-  runApp(ProviderScope(
-    overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-    ],
-    child: const NetlifyManagerApp(),
-  ));
+  // await prefs.setBool('onboarding_completed', false);
+  runApp(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const NetlifyManagerApp(),
+    ),
+  );
 }
 
 class NetlifyManagerApp extends ConsumerStatefulWidget {
@@ -45,11 +48,8 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (useAdmob || useAdManager) {
+    if (AdsConfig.isGoogleAds) {
       MobileAds.instance.initialize();
-    } else {
-      // For Meta, initialization is handled inside AdsService and the ad widgets (no need to change anything here for testing).
-      
     }
     // Check authentication status
     Future.microtask(() {
@@ -70,6 +70,11 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       final ads = ref.read(adsServiceProvider);
       await ads.initialize();
 
+      // 3. Preload app open ad for first resume (non-Pro only)
+      final isPro = ref.read(isProProvider);
+      if (!isPro) {
+        unawaited(ads.loadAppOpenAdWithRetry(isPro: isPro));
+      }
     });
   }
 
@@ -101,16 +106,30 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       debugPrint('🔄 App resumed after $away backgrounded');
 
       if (ads.canShowAppOpenOnResume(isPro: isPro, backgroundedFor: away)) {
-        ads.showAppOpenAd(hasSubscription: isPro);
+        // Give the current screen a moment to settle, then run the countdown
+        // and show the app-open ad. Any failure path degrades gracefully.
+        unawaited(
+          Future.delayed(AdPolicy.resumeSettleDelay).then((_) {
+            if (!mounted) return;
+            ads.showAppOpenAd(
+              context: context,
+              isPro: isPro,
+              cancelOnInteraction: true,
+            );
+          }),
+        );
       }
-      // Always make sure an ad is loaded/ loading for the NEXT resume —
+      // Always make sure an ad is loaded/loading for the NEXT resume —
       // regardless of whether one was shown now. Previously the reload only
       // ran inside the gate above, so once the cache went empty the gate
       // could never pass again and no ad ever showed.
       ads.loadAppOpenAdWithRetry(isPro: isPro);
+    } else if (state == AppLifecycleState.detached) {
+      // App is being terminated; invalidate cached app-open so a stale native
+      // object isn't shown on next cold start.
+      ref.read(adsServiceProvider).handleAppDetached();
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -123,9 +142,7 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       routerConfig: router,
       builder: EasyLoading.init(
         builder: (context, child) {
-          return UpgradeAlert(
-            child: child ?? const SizedBox.shrink(),
-          );
+          return UpgradeAlert(child: child ?? const SizedBox.shrink());
         },
       ),
     );

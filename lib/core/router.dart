@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'analytics_service.dart';
 import '../features/auth/auth_provider.dart';
+import '../features/subscription/subscription_provider.dart';
 import '../ui/screens/auth_screen.dart';
 import '../ui/screens/sites_list_screen.dart';
 import '../ui/screens/site_detail_screen.dart';
@@ -11,6 +12,7 @@ import '../ui/screens/privacy_policy_screen.dart';
 import '../ui/screens/settings_screen.dart';
 import '../ui/screens/onboarding_screen.dart';
 import 'providers.dart';
+import 'ads/ads.dart';
 
 // A ChangeNotifier that listens to the auth state stream and notifies GoRouter to refresh
 class _GoRouterRefreshNotifier extends ChangeNotifier {
@@ -21,16 +23,24 @@ class _GoRouterRefreshNotifier extends ChangeNotifier {
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = ref.read(authProvider.notifier);
+  final adsService = ref.read(adsServiceProvider);
 
   return GoRouter(
     initialLocation: '/onboarding',
     refreshListenable: _GoRouterRefreshNotifier(authNotifier.stream),
-    observers: [AnalyticsRouteObserver()],
+    observers: [
+      AnalyticsRouteObserver(),
+      InterstitialRouteObserver(
+        adsService: adsService,
+        isPro: () => ref.read(isProProvider),
+      ),
+    ],
     redirect: (context, state) async {
       // Use ProviderScope.containerOf(context) to read providers from the widget tree
       final container = ProviderScope.containerOf(context);
       final prefs = await container.read(sharedPreferencesProvider.future);
-      final onboardingCompleted = prefs.getBool('onboarding_completed') ?? false;
+      final onboardingCompleted =
+          prefs.getBool('onboarding_completed') ?? false;
       final authState = container.read(authProvider);
       final isAuth = authState.status == AuthStatus.authenticated;
       final isOnAuth = state.matchedLocation == '/auth';
