@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'analytics_service.dart';
@@ -21,11 +21,20 @@ class _GoRouterRefreshNotifier extends ChangeNotifier {
   }
 }
 
+/// Shared key for the root navigator. Lets code outside the widget tree
+/// (e.g. app lifecycle handlers in `main.dart`) obtain a context that sits
+/// *under* the Navigator — required to push full-screen overlays like the
+/// ad countdown.
+final navigatorKeyProvider = Provider<GlobalKey<NavigatorState>>(
+  (ref) => GlobalKey<NavigatorState>(),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = ref.read(authProvider.notifier);
   final adsService = ref.read(adsServiceProvider);
 
   return GoRouter(
+    navigatorKey: ref.read(navigatorKeyProvider),
     initialLocation: '/onboarding',
     refreshListenable: _GoRouterRefreshNotifier(authNotifier.stream),
     observers: [

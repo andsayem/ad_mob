@@ -111,8 +111,14 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
         unawaited(
           Future.delayed(AdPolicy.resumeSettleDelay).then((_) {
             if (!mounted) return;
+            // This State's own context sits ABOVE MaterialApp.router and
+            // therefore has no Navigator ancestor — pushing the countdown
+            // from it throws. Use the router's root navigator context.
+            final navigatorContext =
+                ref.read(navigatorKeyProvider).currentContext;
+            if (navigatorContext == null || !navigatorContext.mounted) return;
             ads.showAppOpenAd(
-              context: context,
+              context: navigatorContext,
               isPro: isPro,
               cancelOnInteraction: true,
             );
