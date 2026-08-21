@@ -8,9 +8,9 @@ abstract final class AdPolicy {
 
   /// Duration of the mandatory countdown shown before any app-open or
   /// interstitial ad. Configurable — change this one value to adjust.
-  static const Duration countdownDuration = Duration(seconds: 2);
+  static const Duration countdownDuration = Duration(seconds: 90);
 
-  /// Minimum time between two interstitial impressions (frequency cap).
+  /// Minimum time between two interstitial impressions (frequency cap). 5
   static const Duration interstitialMinInterval = Duration(seconds: 90);
 
   /// Minimum number of screen navigations between two interstitials.
