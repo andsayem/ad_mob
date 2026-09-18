@@ -127,6 +127,22 @@ class ApiClient {
     }
   }
 
+  Future<Response> patch(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    try {
+      return await _dio.patch(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+      );
+    } catch (e) {
+      throw ErrorHandler.handle(e);
+    }
+  }
+
   Future<Response> delete(
     String path, {
     Map<String, dynamic>? queryParameters,

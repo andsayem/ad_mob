@@ -21,6 +21,7 @@ class NetlifyDeploy {
   final String? screenshotUrl;
   final String? framework;
   final String? logAccessToken;
+  final bool locked;
 
   NetlifyDeploy({
     required this.id,
@@ -45,6 +46,7 @@ class NetlifyDeploy {
     this.screenshotUrl,
     this.framework,
     this.logAccessToken,
+    this.locked = false,
   });
 
   factory NetlifyDeploy.fromJson(Map<String, dynamic> json) {
@@ -77,11 +79,19 @@ class NetlifyDeploy {
       screenshotUrl: json['screenshot_url'] as String?,
       framework: json['framework'] as String?,
       logAccessToken: json['log_access_token'] as String?,
+      locked: json['locked'] == true,
     );
   }
 
   bool get isReady => state == 'ready';
   bool get isBuilding =>
-      state == 'building' || state == 'enqueued' || state == 'uploading';
+      state == 'building' ||
+      state == 'enqueued' ||
+      state == 'uploading' ||
+      state == 'processing' ||
+      state == 'preparing';
+
+  /// Deploys that can still be cancelled (queued, building or never uploaded).
+  bool get isCancellable => isBuilding || state == 'new';
   bool get isError => state == 'error';
 }

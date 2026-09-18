@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/adaptive_banner.dart';
+import '../../../features/sites/models/site_model.dart';
 import '../../../features/sites/sites_provider.dart';
+import '../../widgets/action_helpers.dart';
 import '../../widgets/common_widgets.dart';
 
 class OverviewTab extends ConsumerWidget {
@@ -113,6 +115,33 @@ class OverviewTab extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
+            // Site actions
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _editSite(context, ref, site),
+                        icon: const Icon(Icons.edit, size: 18),
+                        label: const Text('Edit settings'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _purgeCache(context, ref),
+                        icon: const Icon(Icons.cached, size: 18),
+                        label: const Text('Clear CDN cache'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Build Settings Card
             if (site.buildSettings != null)
               Card(
@@ -170,8 +199,62 @@ class OverviewTab extends ConsumerWidget {
     );
   }
 
+  Future<void> _editSite(
+    BuildContext context,
+    WidgetRef ref,
+    NetlifySite site,
+  ) async {
+    final result = await showDialog<_SiteSettingsInput>(
+      context: context,
+      builder: (_) => _SiteSettingsDialog(site: site),
+    );
+    if (result == null || !context.mounted) return;
+    final ok = await runProAction(
+      context,
+      ref,
+      action: () => ref
+          .read(sitesServiceProvider)
+          .updateSite(
+            siteId,
+            name: result.name != site.name ? result.name : null,
+            buildCommand: result.buildCommand != (site.buildCommand ?? '')
+                ? result.buildCommand
+                : null,
+            publishDir: result.publishDir != (site.publishDir ?? '')
+                ? result.publishDir
+                : null,
+          ),
+      successMessage: 'Site settings saved',
+    );
+    if (ok) {
+      ref.invalidate(siteDetailProvider(siteId));
+      ref.invalidate(sitesProvider);
+    }
+  }
+
+  Future<void> _purgeCache(BuildContext context, WidgetRef ref) async {
+    if (!await confirmAction(
+      context,
+      title: 'Clear CDN cache',
+      message:
+          'Purge cached responses for this site from the Netlify CDN? The next requests will be served fresh.',
+      confirmLabel: 'Clear cache',
+      destructive: false,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+    await runProAction(
+      context,
+      ref,
+      action: () => ref.read(sitesServiceProvider).purgeCache(siteId),
+      successMessage: 'CDN cache cleared',
+    );
+  }
+
   String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
+    final local = date.toLocal();
+    return '${local.day}/${local.month}/${local.year} ${local.hour}:${local.minute.toString().padLeft(2, '0')}';
   }
 }
 
@@ -203,6 +286,112 @@ class _InfoRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SiteSettingsInput {
+  final String name;
+  final String buildCommand;
+  final String publishDir;
+
+  _SiteSettingsInput(this.name, this.buildCommand, this.publishDir);
+}
+
+class _SiteSettingsDialog extends StatefulWidget {
+  final NetlifySite site;
+
+  const _SiteSettingsDialog({required this.site});
+
+  @override
+  State<_SiteSettingsDialog> createState() => _SiteSettingsDialogState();
+}
+
+class _SiteSettingsDialogState extends State<_SiteSettingsDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _nameController = TextEditingController(
+    text: widget.site.name ?? '',
+  );
+  late final _cmdController = TextEditingController(
+    text: widget.site.buildCommand ?? '',
+  );
+  late final _dirController = TextEditingController(
+    text: widget.site.publishDir ?? '',
+  );
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _cmdController.dispose();
+    _dirController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Site settings'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Site name',
+                  helperText: 'Also changes the .netlify.app subdomain',
+                ),
+                validator: (v) {
+                  final name = v?.trim() ?? '';
+                  if (name.isEmpty) return 'Name is required';
+                  if (!RegExp(
+                    r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$',
+                  ).hasMatch(name)) {
+                    return 'Lowercase letters, digits and hyphens only';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _cmdController,
+                decoration: const InputDecoration(labelText: 'Build command'),
+                style: const TextStyle(fontFamily: 'monospace'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _dirController,
+                decoration: const InputDecoration(
+                  labelText: 'Publish directory',
+                ),
+                style: const TextStyle(fontFamily: 'monospace'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            Navigator.pop(
+              context,
+              _SiteSettingsInput(
+                _nameController.text.trim(),
+                _cmdController.text.trim(),
+                _dirController.text.trim(),
+              ),
+            );
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

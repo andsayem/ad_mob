@@ -3,7 +3,7 @@ class NetlifyHook {
   final String? siteId;
   final String? type;
   final String? event;
-  final String? data;
+  final Map<String, dynamic> data;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final bool? disabled;
@@ -13,7 +13,7 @@ class NetlifyHook {
     this.siteId,
     this.type,
     this.event,
-    this.data,
+    this.data = const {},
     this.createdAt,
     this.updatedAt,
     this.disabled,
@@ -25,7 +25,9 @@ class NetlifyHook {
       siteId: json['site_id'] as String?,
       type: json['type'] as String?,
       event: json['event'] as String?,
-      data: json['data']?.toString(),
+      data: json['data'] is Map
+          ? Map<String, dynamic>.from(json['data'] as Map)
+          : const {},
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'])
           : null,
@@ -35,4 +37,7 @@ class NetlifyHook {
       disabled: json['disabled'] as bool?,
     );
   }
+
+  /// Where the notification goes: an email address or a URL.
+  String? get target => (data['email'] ?? data['url'])?.toString();
 }

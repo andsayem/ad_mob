@@ -1,9 +1,9 @@
 class NetlifySnippet {
-  final int? id;
+  final String? id;
   final String? siteId;
   final String? title;
   final String? generalContent;
-  final int? generalPosition;
+  final String? generalPosition;
   final String? goal;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -21,11 +21,11 @@ class NetlifySnippet {
 
   factory NetlifySnippet.fromJson(Map<String, dynamic> json) {
     return NetlifySnippet(
-      id: json['id'] as int?,
+      id: json['id']?.toString(),
       siteId: json['site_id'] as String?,
       title: json['title'] as String?,
       generalContent: json['general'] as String?,
-      generalPosition: json['general_position'] as int?,
+      generalPosition: json['general_position']?.toString(),
       goal: json['goal'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'])

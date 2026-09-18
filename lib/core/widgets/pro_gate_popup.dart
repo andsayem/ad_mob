@@ -4,11 +4,15 @@ import '../../core/theme.dart';
 import '../../features/subscription/subscription_provider.dart';
 import '../../features/subscription/subscription_service.dart';
 
+/// Build with `--dart-define=FORCE_PRO=true` to unlock Pro actions when testing
+/// against a real account without a purchase. Off in normal builds.
+const bool _forcePro = bool.fromEnvironment('FORCE_PRO');
+
 /// Shows a Pro subscription popup. Returns `true` if user is Pro (or just subscribed),
 /// `false` if they dismissed / chose "Remind Me Later".
 Future<bool> showProGate(BuildContext context, WidgetRef ref) async {
   final isPro = ref.read(isProProvider);
-  if (isPro) return true;
+  if (isPro || _forcePro) return true;
 
   final result = await showModalBottomSheet<bool>(
     context: context,
@@ -89,9 +93,13 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
 
           // Feature list
           const _FeatureRow(Icons.block, 'Ad-free experience'),
-          const _FeatureRow(Icons.rocket_launch, 'Trigger deploys'),
-          const _FeatureRow(Icons.delete_sweep, 'Delete deploys'),
-          const _FeatureRow(Icons.upload_file, 'Upload ZIP deploys'),
+          const _FeatureRow(
+            Icons.rocket_launch,
+            'Trigger, publish & roll back deploys',
+          ),
+          const _FeatureRow(Icons.vpn_key, 'Manage environment variables'),
+          const _FeatureRow(Icons.webhook, 'Build hooks & notifications'),
+          const _FeatureRow(Icons.dynamic_form, 'Form submissions & snippets'),
           const SizedBox(height: 24),
 
           // Subscription buttons

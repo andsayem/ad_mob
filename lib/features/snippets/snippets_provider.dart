@@ -12,6 +12,36 @@ class SnippetsService {
     final List<dynamic> data = response.data;
     return data.map((json) => NetlifySnippet.fromJson(json)).toList();
   }
+
+  /// [position] is `head` (before `</head>`) or `footer` (before `</body>`).
+  Future<void> createSnippet(
+    String siteId, {
+    required String title,
+    required String content,
+    required String position,
+  }) async {
+    await _apiClient.post(
+      '/sites/$siteId/snippets',
+      data: {'title': title, 'general': content, 'general_position': position},
+    );
+  }
+
+  Future<void> updateSnippet(
+    String siteId,
+    String snippetId, {
+    required String title,
+    required String content,
+    required String position,
+  }) async {
+    await _apiClient.put(
+      '/sites/$siteId/snippets/$snippetId',
+      data: {'title': title, 'general': content, 'general_position': position},
+    );
+  }
+
+  Future<void> deleteSnippet(String siteId, String snippetId) async {
+    await _apiClient.delete('/sites/$siteId/snippets/$snippetId');
+  }
 }
 
 final snippetsServiceProvider = Provider<SnippetsService>((ref) {

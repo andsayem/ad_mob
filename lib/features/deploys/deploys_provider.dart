@@ -22,9 +22,28 @@ class DeploysService {
     return NetlifyDeploy.fromJson(response.data);
   }
 
-  Future<NetlifyDeploy> triggerDeploy(String siteId) async {
-    final response = await _apiClient.post('/sites/$siteId/deploys', data: {});
-    return NetlifyDeploy.fromJson(response.data);
+  /// Starts a new build from the linked repository and returns the id of the
+  /// deploy it will produce.
+  Future<String> triggerBuild(String siteId, {bool clearCache = false}) async {
+    final response = await _apiClient.post(
+      '/sites/$siteId/builds',
+      queryParameters: {if (clearCache) 'clear_cache': true},
+    );
+    return (response.data as Map<String, dynamic>)['deploy_id'] as String;
+  }
+
+  /// Publishes an older deploy (rollback).
+  Future<void> restoreDeploy(String siteId, String deployId) async {
+    await _apiClient.post('/sites/$siteId/deploys/$deployId/restore');
+  }
+
+  Future<void> cancelDeploy(String deployId) async {
+    await _apiClient.post('/deploys/$deployId/cancel');
+  }
+
+  /// Locking the published deploy stops auto publishing of new deploys.
+  Future<void> setDeployLocked(String deployId, bool locked) async {
+    await _apiClient.post('/deploys/$deployId/${locked ? 'lock' : 'unlock'}');
   }
 
   Future<NetlifyDeploy> uploadDeploy(
@@ -40,8 +59,8 @@ class DeploysService {
     return NetlifyDeploy.fromJson(response.data);
   }
 
-  Future<void> deleteDeploy(String deployId) async {
-    await _apiClient.delete('/deploys/$deployId');
+  Future<void> deleteDeploy(String siteId, String deployId) async {
+    await _apiClient.delete('/sites/$siteId/deploys/$deployId');
   }
 }
 

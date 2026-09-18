@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/pro_gate_popup.dart';
+import '../../features/account/account_provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/subscription/subscription_provider.dart';
 import '../../features/subscription/subscription_service.dart';
@@ -75,7 +76,9 @@ class SettingsScreen extends ConsumerWidget {
                   if (isPro) ...[
                     _SubscriptionInfoRow(ref: ref),
                     const SizedBox(height: 12),
-                    if (ref.read(subscriptionServiceProvider).activeSubscriptionId !=
+                    if (ref
+                            .read(subscriptionServiceProvider)
+                            .activeSubscriptionId !=
                         SubscriptionService.lifetimeId)
                       const Text(
                         'To cancel your subscription, manage it through Google Play Store → Subscriptions.',
@@ -83,7 +86,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                   ] else ...[
                     const Text(
-                      'Upgrade to Pro for ad-free experience, trigger deploys, delete deploys, and upload ZIP files.',
+                      'Upgrade to Pro for ad-free experience and to manage deploys, environment variables, hooks, forms and snippets.',
                       style: TextStyle(color: Colors.white54, fontSize: 13),
                     ),
                     const SizedBox(height: 12),
@@ -141,6 +144,45 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
+                  ref
+                      .watch(currentUserProvider)
+                      .when(
+                        loading: () => const SizedBox.shrink(),
+                        error: (_, _) => const SizedBox.shrink(),
+                        data: (user) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (user.fullName != null)
+                                Text(
+                                  user.fullName!,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              if (user.email != null)
+                                Text(
+                                  user.email!,
+                                  style: const TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              if (user.siteCount != null)
+                                Text(
+                                  '${user.siteCount} site${user.siteCount == 1 ? '' : 's'}',
+                                  style: const TextStyle(
+                                    color: Colors.white38,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                   Row(
                     children: [
                       const Text(

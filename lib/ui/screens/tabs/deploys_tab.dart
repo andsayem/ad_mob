@@ -5,7 +5,10 @@ import '../../../core/theme.dart';
 import '../../../core/widgets/adaptive_banner.dart';
 import '../../../core/widgets/pro_gate_popup.dart';
 import '../../../features/deploys/deploys_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../features/deploys/models/deploy_model.dart';
+import '../../../features/sites/sites_provider.dart';
+import '../../widgets/action_helpers.dart';
 import '../../widgets/common_widgets.dart';
 
 class DeploysTab extends ConsumerStatefulWidget {
@@ -24,6 +27,11 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
   Widget build(BuildContext context) {
     final deploysAsync = ref.watch(deploysProvider(widget.siteId));
     final pollingDeploy = ref.watch(deployPollingProvider);
+    final site = ref.watch(siteDetailProvider(widget.siteId)).value;
+    ref.listen(deployPollingProvider, (previous, next) {
+      final finished = next != null && (next.isReady || next.isError);
+      if (finished && previous?.state != next.state) _refresh();
+    });
 
     return Column(
       children: [
@@ -43,6 +51,15 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _isUploading
+                          ? null
+                          : () => _triggerDeploy(clearCache: true),
+                      icon: const Icon(Icons.cleaning_services, size: 18),
+                      label: const Text('Clear Cache'),
+                    ),
+                  ),
                   // Expanded(
                   //   child: OutlinedButton.icon(
                   //     onPressed: _isUploading ? null : () => _uploadDeploy(),
@@ -86,8 +103,37 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
             ),
           ),
 
+        if (site?.publishedDeployLocked == true)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            decoration: BoxDecoration(
+              color: AppTheme.warningColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.warningColor.withOpacity(0.3)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.lock, size: 16, color: AppTheme.warningColor),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Auto publishing is locked. New deploys will not go live until you unlock.',
+                    style: TextStyle(
+                      color: AppTheme.warningColor,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
         // Polling status banner
-        if (pollingDeploy != null)
+        if (pollingDeploy != null &&
+            !pollingDeploy.isReady &&
+            !pollingDeploy.isError)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -139,8 +185,7 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                 );
               }
               return RefreshIndicator(
-                onRefresh: () async =>
-                    ref.invalidate(deploysProvider(widget.siteId)),
+                onRefresh: () async => _refresh(),
                 color: AppTheme.primaryColor,
                 child: ListView.builder(
                   padding: const EdgeInsets.all(16),
@@ -152,9 +197,14 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
                         child: AdaptiveBanner(),
                       );
                     }
+                    final deploy = deploys[index - 1];
+                    final isPublished = deploy.id == site?.publishedDeployId;
                     return _DeployCard(
-                      deploy: deploys[index - 1],
-                      onDelete: () => _deleteDeploy(deploys[index - 1].id),
+                      deploy: deploy,
+                      isPublished: isPublished,
+                      isLocked:
+                          isPublished && site?.publishedDeployLocked == true,
+                      onAction: (action) => _onDeployAction(action, deploy),
                     );
                   },
                 ),
@@ -166,30 +216,114 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
     );
   }
 
-  Future<void> _triggerDeploy() async {
-    final allowed = await showProGate(context, ref);
-    if (!allowed) return;
+  void _refresh() {
+    ref.invalidate(deploysProvider(widget.siteId));
+    ref.invalidate(siteDetailProvider(widget.siteId));
+  }
 
-    try {
-      final service = ref.read(deploysServiceProvider);
-      final deploy = await service.triggerDeploy(widget.siteId);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Deploy triggered successfully!')),
-        );
-      }
-
-      // Start polling
-      ref.read(deployPollingProvider.notifier).startPolling(deploy.id);
-      ref.invalidate(deploysProvider(widget.siteId));
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
+  Future<void> _triggerDeploy({bool clearCache = false}) async {
+    if (clearCache &&
+        !await confirmAction(
           context,
-        ).showSnackBar(SnackBar(content: Text('Failed to trigger deploy: $e')));
-      }
+          title: 'Clear cache and deploy',
+          message:
+              'Start a new build from the linked repository with a fresh build cache?',
+          confirmLabel: 'Deploy',
+          destructive: false,
+        )) {
+      return;
     }
+    if (!mounted) return;
+    String? deployId;
+    final ok = await runProAction(
+      context,
+      ref,
+      action: () async {
+        deployId = await ref
+            .read(deploysServiceProvider)
+            .triggerBuild(widget.siteId, clearCache: clearCache);
+      },
+      successMessage: clearCache
+          ? 'Build started with a cleared cache'
+          : 'Build started',
+      errorPrefix: 'Failed to trigger deploy',
+    );
+    if (!ok || deployId == null) return;
+    ref.read(deployPollingProvider.notifier).startPolling(deployId!);
+    _refresh();
+  }
+
+  Future<void> _onDeployAction(
+    _DeployAction action,
+    NetlifyDeploy deploy,
+  ) async {
+    final service = ref.read(deploysServiceProvider);
+    switch (action) {
+      case _DeployAction.open:
+        final url = deploy.deploySslUrl ?? deploy.deployUrl;
+        if (url != null) {
+          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        }
+        return;
+      case _DeployAction.copyId:
+        await copyToClipboard(context, deploy.id, label: 'Deploy ID copied');
+        return;
+      case _DeployAction.publish:
+        if (!await confirmAction(
+          context,
+          title: 'Publish deploy',
+          message:
+              'Make this deploy the live version of the site? Visitors will see it immediately.',
+          confirmLabel: 'Publish',
+          destructive: false,
+        )) {
+          return;
+        }
+        if (!mounted) return;
+        await runProAction(
+          context,
+          ref,
+          action: () => service.restoreDeploy(widget.siteId, deploy.id),
+          successMessage: 'Deploy published',
+        );
+        // The site's published deploy switches over a few seconds after the
+        // restore call returns, so refresh again once it has settled.
+        Future.delayed(const Duration(seconds: 4), () {
+          if (mounted) _refresh();
+        });
+      case _DeployAction.cancel:
+        if (!await confirmAction(
+          context,
+          title: 'Cancel deploy',
+          message: 'Stop this deploy? It will be marked as cancelled.',
+          confirmLabel: 'Stop deploy',
+        )) {
+          return;
+        }
+        if (!mounted) return;
+        await runProAction(
+          context,
+          ref,
+          action: () => service.cancelDeploy(deploy.id),
+          successMessage: 'Deploy cancelled',
+        );
+        ref.read(deployPollingProvider.notifier).stopPolling();
+      case _DeployAction.lock:
+      case _DeployAction.unlock:
+        final lock = action == _DeployAction.lock;
+        await runProAction(
+          context,
+          ref,
+          action: () => service.setDeployLocked(deploy.id, lock),
+          successMessage: lock
+              ? 'Auto publishing locked'
+              : 'Auto publishing unlocked',
+        );
+      case _DeployAction.delete:
+        await _deleteDeploy(deploy.id);
+        return;
+    }
+    _refresh();
   }
 
   // Future<void> _uploadDeploy() async {
@@ -240,57 +374,39 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
   // }
 
   Future<void> _deleteDeploy(String deployId) async {
-    final allowed = await showProGate(context, ref);
-    if (!allowed) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Deploy'),
-        content: const Text('Are you sure you want to delete this deploy?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppTheme.errorColor),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    try {
-      final service = ref.read(deploysServiceProvider);
-      await service.deleteDeploy(deployId);
-
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Deploy deleted')));
-      }
-      ref.invalidate(deploysProvider(widget.siteId));
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to delete deploy: $e')));
-      }
+    if (!await confirmAction(
+      context,
+      title: 'Delete Deploy',
+      message: 'Are you sure you want to delete this deploy?',
+    )) {
+      return;
     }
+    if (!mounted) return;
+    await runProAction(
+      context,
+      ref,
+      action: () => ref.read(deploysServiceProvider).deleteDeploy(widget.siteId, deployId),
+      successMessage: 'Deploy deleted',
+      errorPrefix: 'Failed to delete deploy',
+    );
+    _refresh();
   }
 }
 
+enum _DeployAction { open, copyId, publish, cancel, lock, unlock, delete }
+
 class _DeployCard extends StatelessWidget {
   final NetlifyDeploy deploy;
-  final VoidCallback? onDelete;
+  final bool isPublished;
+  final bool isLocked;
+  final ValueChanged<_DeployAction> onAction;
 
-  const _DeployCard({required this.deploy, this.onDelete});
+  const _DeployCard({
+    required this.deploy,
+    required this.onAction,
+    this.isPublished = false,
+    this.isLocked = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -304,27 +420,79 @@ class _DeployCard extends StatelessWidget {
             Row(
               children: [
                 StatusBadge(status: deploy.state ?? 'unknown'),
+                if (isPublished) ...[
+                  const SizedBox(width: 6),
+                  _Tag(
+                    label: 'LIVE',
+                    icon: isLocked ? Icons.lock : Icons.public,
+                    color: AppTheme.accentColor,
+                  ),
+                ],
                 const Spacer(),
                 if (deploy.deployTime != null)
                   Text(
                     '${deploy.deployTime}s',
                     style: const TextStyle(color: Colors.white38, fontSize: 12),
                   ),
-                if (onDelete != null) ...[
-                  const SizedBox(width: 8),
-                  InkWell(
-                    onTap: onDelete,
-                    borderRadius: BorderRadius.circular(8),
-                    child: const Padding(
-                      padding: EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.delete_outline,
-                        size: 18,
-                        color: Colors.white24,
-                      ),
+                SizedBox(
+                  width: 32,
+                  height: 28,
+                  child: PopupMenuButton<_DeployAction>(
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Deploy actions',
+                    icon: const Icon(
+                      Icons.more_vert,
+                      size: 18,
+                      color: Colors.white38,
                     ),
+                    onSelected: onAction,
+                    itemBuilder: (_) => [
+                      if (deploy.deploySslUrl != null ||
+                          deploy.deployUrl != null)
+                        menuItem(
+                          _DeployAction.open,
+                          Icons.open_in_new,
+                          'Open deploy preview',
+                        ),
+                      menuItem(
+                        _DeployAction.copyId,
+                        Icons.copy,
+                        'Copy deploy ID',
+                      ),
+                      if (deploy.isReady && !isPublished)
+                        menuItem(
+                          _DeployAction.publish,
+                          Icons.publish,
+                          'Publish deploy',
+                        ),
+                      if (deploy.isCancellable)
+                        menuItem(
+                          _DeployAction.cancel,
+                          Icons.stop_circle_outlined,
+                          'Cancel deploy',
+                        ),
+                      if (isPublished && !isLocked)
+                        menuItem(
+                          _DeployAction.lock,
+                          Icons.lock_outline,
+                          'Lock (stop auto publishing)',
+                        ),
+                      if (isPublished && isLocked)
+                        menuItem(
+                          _DeployAction.unlock,
+                          Icons.lock_open,
+                          'Unlock auto publishing',
+                        ),
+                      if (!isPublished && !deploy.isCancellable)
+                        menuItem(
+                          _DeployAction.delete,
+                          Icons.delete_outline,
+                          'Delete deploy',
+                          color: AppTheme.errorColor,
+                        ),
+                    ],
                   ),
-                ],
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -429,6 +597,41 @@ class _DeployCard extends StatelessWidget {
   }
 
   String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
+    final local = date.toLocal();
+    return '${local.day}/${local.month}/${local.year} ${local.hour}:${local.minute.toString().padLeft(2, '0')}';
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  const _Tag({required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

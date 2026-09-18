@@ -18,6 +18,10 @@ class NetlifySite {
   final bool? ssl;
   final Map<String, dynamic>? buildSettings;
   final Map<String, dynamic>? capabilities;
+  final String? accountId;
+  final String? accountSlug;
+  final String? publishedDeployId;
+  final bool publishedDeployLocked;
 
   NetlifySite({
     required this.id,
@@ -39,6 +43,10 @@ class NetlifySite {
     this.ssl,
     this.buildSettings,
     this.capabilities,
+    this.accountId,
+    this.accountSlug,
+    this.publishedDeployId,
+    this.publishedDeployLocked = false,
   });
 
   factory NetlifySite.fromJson(Map<String, dynamic> json) {
@@ -72,6 +80,13 @@ class NetlifySite {
       ssl: json['ssl'] as bool?,
       buildSettings: json['build_settings'] as Map<String, dynamic>?,
       capabilities: json['capabilities'] as Map<String, dynamic>?,
+      accountId: json['account_id'] as String?,
+      accountSlug: json['account_slug'] as String?,
+      publishedDeployId:
+          (json['published_deploy'] as Map<String, dynamic>?)?['id'] as String?,
+      publishedDeployLocked:
+          (json['published_deploy'] as Map<String, dynamic>?)?['locked'] ==
+          true,
     );
   }
 }
