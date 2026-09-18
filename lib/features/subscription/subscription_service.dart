@@ -6,7 +6,8 @@ import '../../core/analytics_service.dart';
 class SubscriptionService {
   static const String monthlyId = 'netlify_monthly';
   static const String yearlyId = 'netlify_yearly';
-  static const Set<String> _productIds = {monthlyId, yearlyId};
+  static const String lifetimeId = 'netlify_lifetime';
+  static const Set<String> _productIds = {monthlyId, yearlyId, lifetimeId};
 
   final InAppPurchase _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;

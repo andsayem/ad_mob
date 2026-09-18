@@ -75,10 +75,12 @@ class SettingsScreen extends ConsumerWidget {
                   if (isPro) ...[
                     _SubscriptionInfoRow(ref: ref),
                     const SizedBox(height: 12),
-                    const Text(
-                      'To cancel your subscription, manage it through Google Play Store → Subscriptions.',
-                      style: TextStyle(color: Colors.white38, fontSize: 12),
-                    ),
+                    if (ref.read(subscriptionServiceProvider).activeSubscriptionId !=
+                        SubscriptionService.lifetimeId)
+                      const Text(
+                        'To cancel your subscription, manage it through Google Play Store → Subscriptions.',
+                        style: TextStyle(color: Colors.white38, fontSize: 12),
+                      ),
                   ] else ...[
                     const Text(
                       'Upgrade to Pro for ad-free experience, trigger deploys, delete deploys, and upload ZIP files.',
@@ -268,6 +270,8 @@ class _SubscriptionInfoRow extends StatelessWidget {
         ? 'Yearly Plan'
         : activeId == SubscriptionService.monthlyId
         ? 'Monthly Plan'
+        : activeId == SubscriptionService.lifetimeId
+        ? 'Lifetime Plan'
         : 'Active';
 
     return Row(

@@ -33,7 +33,9 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
   @override
   Widget build(BuildContext context) {
     final subService = ref.read(subscriptionServiceProvider);
-    final products = subService.products;
+    final products = [...subService.products]..sort(
+      (a, b) => _productOrder(a.id).compareTo(_productOrder(b.id)),
+    );
 
     return Container(
       decoration: const BoxDecoration(
@@ -103,11 +105,13 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
                     onPressed: _purchasing ? null : () => _purchase(product.id),
                     style: ElevatedButton.styleFrom(
                       backgroundColor:
-                          product.id == SubscriptionService.yearlyId
+                          product.id == SubscriptionService.lifetimeId ||
+                              product.id == SubscriptionService.yearlyId
                           ? const Color(0xFFFFD700)
                           : AppTheme.primaryColor,
                       foregroundColor:
-                          product.id == SubscriptionService.yearlyId
+                          product.id == SubscriptionService.lifetimeId ||
+                              product.id == SubscriptionService.yearlyId
                           ? Colors.black
                           : Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -119,7 +123,9 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : Text(
-                            '${product.title} — ${product.price}',
+                            product.id == SubscriptionService.lifetimeId
+                                ? '${product.title} — ${product.price} (Lifetime)'
+                                : '${product.title} — ${product.price}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
@@ -181,6 +187,33 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
                       ),
               ),
             ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _purchasing
+                    ? null
+                    : () => _purchase(SubscriptionService.lifetimeId),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFFD700),
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: _purchasing
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text(
+                        'Buy Lifetime',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+              ),
+            ),
           ],
 
           const SizedBox(height: 12),
@@ -214,6 +247,13 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
         );
       }
     }
+  }
+
+  int _productOrder(String id) {
+    if (id == SubscriptionService.monthlyId) return 0;
+    if (id == SubscriptionService.yearlyId) return 1;
+    if (id == SubscriptionService.lifetimeId) return 2;
+    return 3;
   }
 
   void _onProChanged() {
