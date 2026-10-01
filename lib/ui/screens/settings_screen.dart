@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/pro_gate_popup.dart';
 import '../../features/account/account_provider.dart';
@@ -8,6 +9,8 @@ import '../../features/auth/auth_provider.dart';
 import '../../features/subscription/subscription_provider.dart';
 import '../../features/subscription/subscription_service.dart';
 import '../widgets/common_widgets.dart';
+
+const String _feedbackUrl = 'https://github.com/oradevs/netlify-manager/issues';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -221,6 +224,38 @@ class SettingsScreen extends ConsumerWidget {
               ),
               trailing: const Icon(Icons.chevron_right, color: Colors.white38),
               onTap: () => context.push('/more-apps'),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Feedback & Support
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.rate_review_outlined,
+                color: AppTheme.primaryColor,
+              ),
+              title: const Text(
+                'Feedback & Support',
+                style: TextStyle(color: Colors.white),
+              ),
+              subtitle: const Text(
+                'Report a bug or request a feature on GitHub',
+                style: TextStyle(color: Colors.white38, fontSize: 12),
+              ),
+              trailing: const Icon(Icons.open_in_new, color: Colors.white38),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final opened = await launchUrl(
+                  Uri.parse(_feedbackUrl),
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!opened) {
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('Could not open GitHub')),
+                  );
+                }
+              },
             ),
           ),
           const SizedBox(height: 12),
