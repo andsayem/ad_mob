@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "store-screenshots",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "E:/nm_promo/store", "run", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "landing-page",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4173", "--directory", "E:/flutter/netlify-manager-public/docs"],
+      "port": 4173
+    }
+  ]
+}
