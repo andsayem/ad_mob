@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,28 +35,60 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     setState(() => _demoLoading = true);
     try {
       final dio = Dio();
-      final response = await dio.get(
+      // Fetched as plain text and decoded here: some networks/proxies serve
+      // the file without an application/json content type, in which case Dio
+      // hands back a String instead of a Map.
+      final response = await dio.get<String>(
         'https://n8n.oradevs.com/netlify-demo-account.json',
-        options: Options(receiveTimeout: const Duration(seconds: 10)),
+        options: Options(
+          responseType: ResponseType.plain,
+          receiveTimeout: const Duration(seconds: 10),
+        ),
       );
-      final token = (response.data as Map<String, dynamic>)['token'] as String?;
-      if (token == null || token.isEmpty) {
-        throw Exception('No token found in demo response');
+      final token = _parseDemoToken(response.data);
+      if (token == null) {
+        throw const FormatException('Demo account is unavailable right now');
       }
       _tokenController.text = token;
       setState(() => _demoLoading = false);
       ref.read(authProvider.notifier).login(token);
     } catch (e) {
+      if (!mounted) return;
       setState(() => _demoLoading = false);
+      final reason = switch (e) {
+        FormatException(:final message) => message,
+        DioException() => 'Check your internet connection and try again',
+        _ => e.toString(),
+      };
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Demo login failed: $e'),
+            content: Text('Demo login failed: $reason'),
             backgroundColor: AppTheme.errorColor,
           ),
         );
       }
     }
+  }
+
+  /// Extracts the token from the demo account payload, tolerating a body
+  /// that is JSON text, double-encoded JSON, or not JSON at all (e.g. an HTML
+  /// captive-portal page). Returns null when no usable token is present.
+  static String? _parseDemoToken(String? body) {
+    if (body == null) return null;
+    Object? decoded = body.trim();
+    try {
+      // A JSON string containing JSON ("{\"token\":...}") decodes twice.
+      for (var i = 0; i < 2 && decoded is String; i++) {
+        decoded = jsonDecode(decoded);
+      }
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map) return null;
+    final token = decoded['token'];
+    if (token is! String || token.trim().isEmpty) return null;
+    return token.trim();
   }
 
   @override

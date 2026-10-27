@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/pro_gate_popup.dart';
+import '../../features/rewards/pro_feature.dart';
 
 /// Shows a confirmation dialog. Returns true only when the user confirms.
 Future<bool> confirmAction(
@@ -46,14 +47,17 @@ void showSnack(BuildContext context, String message) {
 
 /// Runs a Pro-gated API mutation with a blocking progress dialog, then reports
 /// the outcome in a snackbar. Returns true when [action] succeeded.
+///
+/// [feature] is what a rewarded ad unlocks when the user is not Pro.
 Future<bool> runProAction(
   BuildContext context,
   WidgetRef ref, {
+  required ProFeature feature,
   required Future<void> Function() action,
   required String successMessage,
   String errorPrefix = 'Failed',
 }) async {
-  final allowed = await showProGate(context, ref);
+  final allowed = await showProGate(context, ref, feature: feature);
   if (!allowed || !context.mounted) return false;
   return runAction(
     context,

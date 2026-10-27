@@ -6,6 +6,7 @@ import '../../../features/sites/models/site_model.dart';
 import '../../../features/sites/sites_provider.dart';
 import '../../widgets/action_helpers.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../features/rewards/pro_feature.dart';
 
 class OverviewTab extends ConsumerWidget {
   final String siteId;
@@ -212,6 +213,7 @@ class OverviewTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.siteSettings,
       action: () => ref
           .read(sitesServiceProvider)
           .updateSite(
@@ -247,6 +249,7 @@ class OverviewTab extends ConsumerWidget {
     await runProAction(
       context,
       ref,
+      feature: ProFeature.siteSettings,
       action: () => ref.read(sitesServiceProvider).purgeCache(siteId),
       successMessage: 'CDN cache cleared',
     );

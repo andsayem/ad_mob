@@ -7,6 +7,7 @@ import '../../../features/hooks/models/build_hook_model.dart';
 import '../../../features/hooks/models/hook_model.dart';
 import '../../../features/sites/sites_provider.dart';
 import '../../widgets/action_helpers.dart';
+import '../../../features/rewards/pro_feature.dart';
 
 /// Notification types the app can configure; each takes a single target field.
 const _notificationTypes = {'email': 'email', 'url': 'url', 'slack': 'url'};
@@ -174,6 +175,7 @@ class HooksTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.hooks,
       action: () => ref
           .read(hooksServiceProvider)
           .createBuildHook(siteId, title: result.$1, branch: result.$2),
@@ -202,6 +204,7 @@ class HooksTab extends ConsumerWidget {
     await runProAction(
       context,
       ref,
+      feature: ProFeature.hooks,
       action: () => ref.read(hooksServiceProvider).triggerBuildHook(hook),
       successMessage: 'Build triggered',
     );
@@ -224,6 +227,7 @@ class HooksTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.hooks,
       action: () =>
           ref.read(hooksServiceProvider).deleteBuildHook(siteId, hook.id),
       successMessage: 'Build hook deleted',
@@ -240,6 +244,7 @@ class HooksTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.hooks,
       action: () => ref
           .read(hooksServiceProvider)
           .createHook(
@@ -261,6 +266,7 @@ class HooksTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.hooks,
       action: () => ref.read(hooksServiceProvider).enableHook(hook.id),
       successMessage: 'Notification re-enabled',
     );
@@ -283,6 +289,7 @@ class HooksTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.hooks,
       action: () => ref.read(hooksServiceProvider).deleteHook(hook.id),
       successMessage: 'Notification deleted',
     );

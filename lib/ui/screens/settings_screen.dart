@@ -8,6 +8,9 @@ import '../../features/account/account_provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/subscription/subscription_provider.dart';
 import '../../features/subscription/subscription_service.dart';
+import '../../features/rewards/reward_unlock_button.dart';
+import '../../core/home_widget_bridge.dart';
+import '../widgets/home_widgets_card.dart';
 import '../widgets/common_widgets.dart';
 
 const String _feedbackUrl = 'https://github.com/oradevs/netlify-manager/issues';
@@ -120,6 +123,17 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
+
+          // Rewarded-ad unlocks (free users only)
+          if (!isPro) ...[
+            const RewardUnlocksCard(),
+            const SizedBox(height: 12),
+          ],
+
+          if (HomeWidgetBridge.isSupported) ...[
+            const HomeWidgetsCard(),
+            const SizedBox(height: 12),
+          ],
 
           // Account Card
           Card(

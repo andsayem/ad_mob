@@ -6,6 +6,7 @@ import '../../../features/env/env_provider.dart';
 import '../../../features/env/models/env_model.dart';
 import '../../widgets/action_helpers.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../features/rewards/pro_feature.dart';
 
 class EnvTab extends ConsumerWidget {
   final String siteId;
@@ -80,6 +81,7 @@ class EnvTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.envVars,
       action: () async {
         final accountId = await ref.read(siteAccountIdProvider(siteId).future);
         if (envVar == null) {
@@ -124,6 +126,7 @@ class EnvTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.envVars,
       action: () async {
         final accountId = await ref.read(siteAccountIdProvider(siteId).future);
         await ref

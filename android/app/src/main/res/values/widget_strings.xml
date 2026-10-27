@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_status_label">Site status</string>
+    <string name="widget_status_description">Latest deploy of one Netlify site</string>
+    <string name="widget_overview_label">Sites overview</string>
+    <string name="widget_overview_description">Deploy status of several Netlify sites</string>
+</resources>

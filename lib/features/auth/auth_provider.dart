@@ -3,6 +3,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:riverpod/legacy.dart';
 import '../../core/constants.dart';
 import '../../core/api_client.dart';
+import '../../core/error_handler.dart';
+import '../../core/home_widget_bridge.dart';
 
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
 
@@ -34,24 +36,42 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> checkAuth() async {
     state = state.copyWith(status: AuthStatus.loading);
+    String? token;
     try {
-      final token = await _secureStorage.read(key: AppConstants.tokenKey);
-      if (token != null && token.isNotEmpty) {
-        // Validate token
-        await _apiClient.get('/sites');
-        state = AuthState(
-          status: AuthStatus.authenticated,
-          maskedToken: _maskToken(token),
-        );
-      } else {
-        state = const AuthState(status: AuthStatus.unauthenticated);
-      }
-    } catch (e) {
-      // Token invalid or expired
-      await _secureStorage.delete(key: AppConstants.tokenKey);
-      state = const AuthState(status: AuthStatus.unauthenticated);
+      token = await _secureStorage.read(key: AppConstants.tokenKey);
+    } catch (_) {
+      // Unreadable storage — treat as signed out.
     }
+    if (token == null || token.isEmpty) {
+      state = const AuthState(status: AuthStatus.unauthenticated);
+      HomeWidgetBridge.setToken(null);
+      return;
+    }
+
+    try {
+      // Validate token
+      await _apiClient.get('/sites');
+    } catch (e) {
+      if (_isRejectedToken(e)) {
+        // Token revoked or expired — the only case that signs the user out.
+        await _secureStorage.delete(key: AppConstants.tokenKey);
+        HomeWidgetBridge.setToken(null);
+        state = const AuthState(status: AuthStatus.unauthenticated);
+        return;
+      }
+      // Offline, timeout or a Netlify outage says nothing about the token:
+      // keep the session; screens show their own errors and retry.
+    }
+    state = AuthState(
+      status: AuthStatus.authenticated,
+      maskedToken: _maskToken(token),
+    );
+    HomeWidgetBridge.setToken(token);
   }
+
+  static bool _isRejectedToken(Object error) =>
+      error is AppException &&
+      (error.statusCode == 401 || error.statusCode == 403);
 
   Future<void> login(String token) async {
     state = state.copyWith(status: AuthStatus.loading);
@@ -66,17 +86,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
         status: AuthStatus.authenticated,
         maskedToken: _maskToken(token),
       );
+      HomeWidgetBridge.setToken(token);
     } catch (e) {
       await _secureStorage.delete(key: AppConstants.tokenKey);
       state = AuthState(
         status: AuthStatus.error,
-        error: 'Invalid token. Please check and try again.',
+        error: _isRejectedToken(e)
+            ? 'Invalid token. Please check and try again.'
+            : 'Could not reach Netlify: $e',
       );
     }
   }
 
   Future<void> logout() async {
     await _secureStorage.delete(key: AppConstants.tokenKey);
+    HomeWidgetBridge.setToken(null);
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 

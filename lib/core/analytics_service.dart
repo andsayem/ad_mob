@@ -50,6 +50,40 @@ class AnalyticsService {
     );
   }
 
+  /// Rewarded-ad funnel: `requested`, `shown`, `earned`, `dismissed`,
+  /// `unavailable`, `failed`.
+  static Future<void> logRewardedAd({
+    required String stage,
+    required String feature,
+  }) async {
+    await instance.logEvent(
+      name: 'rewarded_ad',
+      parameters: {
+        'stage': stage,
+        'feature': feature,
+        'timestamp_ms': DateTime.now().millisecondsSinceEpoch,
+      },
+    );
+  }
+
+  static Future<void> logRewardUnlock({
+    required String feature,
+    required DateTime expiresAt,
+    required int featureWatchCount,
+    required int totalWatches,
+  }) async {
+    await instance.logEvent(
+      name: 'reward_feature_unlocked',
+      parameters: {
+        'feature': feature,
+        'expires_at_ms': expiresAt.millisecondsSinceEpoch,
+        'feature_watch_count': featureWatchCount,
+        'total_watches': totalWatches,
+        'timestamp_ms': DateTime.now().millisecondsSinceEpoch,
+      },
+    );
+  }
+
   static Future<void> logPageView({required String pageName}) async {
     await instance.logEvent(
       name: 'page_view',

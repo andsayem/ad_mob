@@ -10,6 +10,7 @@ import '../../../features/deploys/models/deploy_model.dart';
 import '../../../features/sites/sites_provider.dart';
 import '../../widgets/action_helpers.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../features/rewards/pro_feature.dart';
 
 class DeploysTab extends ConsumerStatefulWidget {
   final String siteId;
@@ -238,6 +239,7 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.deploys,
       action: () async {
         deployId = await ref
             .read(deploysServiceProvider)
@@ -283,6 +285,7 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
         await runProAction(
           context,
           ref,
+          feature: ProFeature.deploys,
           action: () => service.restoreDeploy(widget.siteId, deploy.id),
           successMessage: 'Deploy published',
         );
@@ -304,6 +307,7 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
         await runProAction(
           context,
           ref,
+          feature: ProFeature.deploys,
           action: () => service.cancelDeploy(deploy.id),
           successMessage: 'Deploy cancelled',
         );
@@ -314,6 +318,7 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
         await runProAction(
           context,
           ref,
+          feature: ProFeature.deploys,
           action: () => service.setDeployLocked(deploy.id, lock),
           successMessage: lock
               ? 'Auto publishing locked'
@@ -385,6 +390,7 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
     await runProAction(
       context,
       ref,
+      feature: ProFeature.deploys,
       action: () => ref.read(deploysServiceProvider).deleteDeploy(widget.siteId, deployId),
       successMessage: 'Deploy deleted',
       errorPrefix: 'Failed to delete deploy',

@@ -7,6 +7,7 @@ import '../../../features/forms/models/form_model.dart';
 import '../../../features/forms/models/submission_model.dart';
 import '../../widgets/action_helpers.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../features/rewards/pro_feature.dart';
 
 class FormsTab extends ConsumerWidget {
   final String siteId;
@@ -136,6 +137,7 @@ class FormsTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.forms,
       action: () => ref.read(formsServiceProvider).deleteForm(siteId, form.id),
       successMessage: 'Form deleted',
     );
@@ -208,6 +210,7 @@ class SubmissionsScreen extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.forms,
       action: () =>
           ref.read(formsServiceProvider).deleteSubmission(submission.id),
       successMessage: 'Submission deleted',

@@ -13,6 +13,7 @@ import 'core/theme.dart';
 import 'core/router.dart';
 import 'core/providers.dart';
 import 'core/ads/ads.dart';
+import 'core/home_widget_bridge.dart';
 import 'features/auth/auth_provider.dart';
 import 'features/subscription/subscription_provider.dart';
 
@@ -56,6 +57,21 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       ref.read(authProvider.notifier).checkAuth();
     });
 
+    // Home-screen widget taps open their site once signed in.
+    HomeWidgetBridge.onOpenSite((id, name) {
+      _pendingWidgetSite = (id: id, name: name);
+      _openPendingWidgetSite();
+    });
+    ref.listenManual<AuthState>(authProvider, (_, next) {
+      if (next.status == AuthStatus.authenticated) _openPendingWidgetSite();
+    });
+    Future.microtask(() async {
+      final site = await HomeWidgetBridge.takeLaunchSite();
+      if (site == null) return;
+      _pendingWidgetSite = site;
+      _openPendingWidgetSite();
+    });
+
     // Initialize subscription first, then ads — so isPro is known before loading app open ad
     Future.microtask(() async {
       // 1. Init subscription and sync isPro
@@ -84,6 +100,26 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
     super.dispose();
   }
 
+  ({String id, String name})? _pendingWidgetSite;
+
+  void _openPendingWidgetSite() {
+    final site = _pendingWidgetSite;
+    if (site == null) return;
+    if (ref.read(authProvider).status != AuthStatus.authenticated) return;
+    _pendingWidgetSite = null;
+    // After the frame, so the auth redirect has settled on /sites first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final router = ref.read(routerProvider);
+      router.go('/sites');
+      router.push(
+        '/sites/${Uri.encodeComponent(site.id)}'
+        '?name=${Uri.encodeQueryComponent(site.name)}',
+      );
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   /// When the app last moved to the background. Used to show app-open ads on
   /// resume only — never in response to an in-app tap (which causes accidental
   /// clicks and an inflated CTR that Google flags as invalid traffic).
@@ -94,7 +130,11 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       // Record the start of backgrounding (don't overwrite on later states).
-      _appBackgroundedAt ??= DateTime.now();
+      if (_appBackgroundedAt == null) {
+        _appBackgroundedAt = DateTime.now();
+        // Bring home-screen widgets up to date with what was just done here.
+        HomeWidgetBridge.refresh();
+      }
     } else if (state == AppLifecycleState.resumed) {
       final backgroundedAt = _appBackgroundedAt;
       _appBackgroundedAt = null;
@@ -114,8 +154,9 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
             // This State's own context sits ABOVE MaterialApp.router and
             // therefore has no Navigator ancestor — pushing the countdown
             // from it throws. Use the router's root navigator context.
-            final navigatorContext =
-                ref.read(navigatorKeyProvider).currentContext;
+            final navigatorContext = ref
+                .read(navigatorKeyProvider)
+                .currentContext;
             if (navigatorContext == null || !navigatorContext.mounted) return;
             ads.showAppOpenAd(
               context: navigatorContext,

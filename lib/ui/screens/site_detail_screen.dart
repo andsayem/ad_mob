@@ -23,6 +23,11 @@ class SiteDetailScreen extends ConsumerStatefulWidget {
 class _SiteDetailScreenState extends ConsumerState<SiteDetailScreen> {
   int _selectedIndex = 0;
 
+  /// Tabs are built on first visit only. An IndexedStack otherwise builds all
+  /// of them up front, so every hidden tab requested its own banner ad the
+  /// moment the screen opened.
+  final Set<int> _visitedTabs = {0};
+
   static const _navItems = [
     _NavItem(icon: Icons.dashboard_rounded, label: 'Dashboard'),
     _NavItem(icon: Icons.bar_chart_rounded, label: 'Overview'),
@@ -37,6 +42,10 @@ class _SiteDetailScreenState extends ConsumerState<SiteDetailScreen> {
       OverviewTab(siteId: widget.siteId),
       DeploysTab(siteId: widget.siteId),
     ];
+    final children = [
+      for (var i = 0; i < pages.length; i++)
+        _visitedTabs.contains(i) ? pages[i] : const SizedBox.shrink(),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -44,7 +53,7 @@ class _SiteDetailScreenState extends ConsumerState<SiteDetailScreen> {
         backgroundColor: AppTheme.surfaceColor,
         leading: const BackButton(),
       ),
-      body: IndexedStack(index: _selectedIndex, children: pages),
+      body: IndexedStack(index: _selectedIndex, children: children),
       bottomNavigationBar: _BottomButtonBar(
         items: _navItems,
         selectedIndex: _selectedIndex,
@@ -52,7 +61,10 @@ class _SiteDetailScreenState extends ConsumerState<SiteDetailScreen> {
           if (index == 3) {
             context.push('/settings');
           } else {
-            setState(() => _selectedIndex = index);
+            setState(() {
+              _selectedIndex = index;
+              _visitedTabs.add(index);
+            });
           }
         },
       ),

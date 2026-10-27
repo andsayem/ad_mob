@@ -6,6 +6,7 @@ import '../../../features/snippets/models/snippet_model.dart';
 import '../../../features/snippets/snippets_provider.dart';
 import '../../widgets/action_helpers.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../features/rewards/pro_feature.dart';
 
 class SnippetsTab extends ConsumerWidget {
   final String siteId;
@@ -79,6 +80,7 @@ class SnippetsTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.snippets,
       action: () => snippet?.id == null
           ? service.createSnippet(
               siteId,
@@ -115,6 +117,7 @@ class SnippetsTab extends ConsumerWidget {
     final ok = await runProAction(
       context,
       ref,
+      feature: ProFeature.snippets,
       action: () =>
           ref.read(snippetsServiceProvider).deleteSnippet(siteId, snippet.id!),
       successMessage: 'Snippet deleted',

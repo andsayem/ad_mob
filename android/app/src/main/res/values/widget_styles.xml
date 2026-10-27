@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Site picker shown when a home-screen widget is added or reconfigured. -->
+    <style name="WidgetConfigTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#00AD9F</item>
+        <item name="android:colorAccent">#00AD9F</item>
+        <item name="android:windowBackground">#13131F</item>
+        <item name="android:statusBarColor">#13131F</item>
+        <item name="android:navigationBarColor">#13131F</item>
+    </style>
+</resources>

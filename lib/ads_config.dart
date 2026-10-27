@@ -46,6 +46,15 @@ class AdsConfig {
   static const String testInterstitialAdUnitId =
       'ca-app-pub-3940256099942544/1033173712';
 
+  // rewardedAdUnitId
+  /// Real AdMob Rewarded Ad Unit ID.
+  static const String realRewardedAdUnitId =
+      'ca-app-pub-9548411692641131/1439351894';
+
+  /// Test AdMob Rewarded Ad Unit ID (Google official test ID).
+  static const String testRewardedAdUnitId =
+      'ca-app-pub-3940256099942544/5224354917';
+
   // nativeAdUnitId
   /// Real AdMob Native Advanced Ad Unit ID (replace with your real ID for production).
   static const String realNativeAdUnitId =
@@ -122,9 +131,7 @@ class AdsConfig {
     if (useAdManager) {
       return debug ? amTestRewardedAdUnitId : amRealRewardedAdUnitId;
     }
-    return debug
-        ? testBannerAdUnitId
-        : testBannerAdUnitId; // AdMob test ID as default
+    return debug ? testRewardedAdUnitId : realRewardedAdUnitId;
   }
 
   /// Meta effective placement IDs (debug uses SDK built-in test IDs in widgets/service).

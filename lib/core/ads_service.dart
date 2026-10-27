@@ -55,11 +55,26 @@ class AdsService {
   bool _interstitialLoading = false;
   Completer<void>? _interstitialLoadCompleter;
 
+  // ── Rewarded state ──
+  RewardedAd? _rewardedAd;
+  DateTime? _rewardedLoadedAt;
+  bool _rewardedLoading = false;
+  Completer<void>? _rewardedLoadCompleter;
+
+  /// When the last full-screen ad (of any kind) closed. App-open ads are held
+  /// back briefly afterwards so one never chains onto another.
+  DateTime? _lastFullScreenClosedAt;
+  static const Duration _postAdQuietPeriod = Duration(seconds: 5);
+
+  /// Google recommends showing rewarded ads within an hour of loading.
+  static const Duration _rewardedAdMaxAge = Duration(minutes: 55);
+
   /// Minimum age for a cached app-open ad before it is considered expired.
   static const Duration _appOpenAdMaxAge = AdPolicy.appOpenAdMaxAge;
 
   String get _appOpenUnitId => adsConfig.effectiveAppOpenAdUnitId;
   String get _interstitialUnitId => adsConfig.effectiveInterstitialAdUnitId;
+  String get _rewardedUnitId => adsConfig.effectiveRewardedAdUnitId;
 
   /// Resolves once [initialize] has completed. Lets callers wait for the SDK
   /// instead of guessing with arbitrary delays.
@@ -255,6 +270,12 @@ class AdsService {
     }
     if (_isFullScreenAdActive) {
       AdLogger.log(AdEvent.blocked, 'app open gate: another ad active');
+      return false;
+    }
+    final lastClosed = _lastFullScreenClosedAt;
+    if (lastClosed != null &&
+        DateTime.now().difference(lastClosed) < _postAdQuietPeriod) {
+      AdLogger.log(AdEvent.blocked, 'app open gate: another ad just closed');
       return false;
     }
     final ready = _appOpenAd != null || _appOpenLoadCompleter != null;
@@ -564,6 +585,180 @@ class AdsService {
   }
 
   // ────────────────────────────────────────────────────────────────────────
+  // Rewarded ads
+  // ────────────────────────────────────────────────────────────────────────
+  //
+  // Rewarded ads are always opt-in: the user explicitly taps "Watch ad" and
+  // knows what they get, so they are shown directly (no countdown) and are
+  // not subject to the interstitial frequency cap. They still share the
+  // full-screen mutex so they never overlap another ad.
+
+  /// Whether a fresh rewarded ad is cached and ready to show.
+  bool get hasRewardedAd {
+    final ad = _rewardedAd;
+    final loadedAt = _rewardedLoadedAt;
+    if (ad == null) return false;
+    if (loadedAt == null ||
+        DateTime.now().difference(loadedAt) > _rewardedAdMaxAge) {
+      AdLogger.log(AdEvent.expired, 'rewarded (older than $_rewardedAdMaxAge)');
+      _rewardedAd = null;
+      _rewardedLoadedAt = null;
+      unawaited(ad.dispose());
+      return false;
+    }
+    return true;
+  }
+
+  /// Preloads a rewarded ad. Fire-and-forget; never throws.
+  Future<void> loadRewarded() async {
+    if (hasRewardedAd || _rewardedLoading) return;
+    if (!await _ensureInitialized()) return;
+
+    _rewardedLoading = true;
+    _rewardedLoadCompleter ??= Completer<void>();
+
+    void onLoadResolved() {
+      _rewardedLoading = false;
+      final completer = _rewardedLoadCompleter;
+      _rewardedLoadCompleter = null;
+      if (completer != null && !completer.isCompleted) completer.complete();
+    }
+
+    final callback = RewardedAdLoadCallback(
+      onAdLoaded: (ad) {
+        if (_rewardedAd != null) {
+          ad.dispose();
+          onLoadResolved();
+          return;
+        }
+        _rewardedAd = ad;
+        _rewardedLoadedAt = DateTime.now();
+        onLoadResolved();
+        AdLogger.log(AdEvent.loaded, 'rewarded');
+      },
+      onAdFailedToLoad: (error) {
+        _rewardedAd = null;
+        _rewardedLoadedAt = null;
+        onLoadResolved();
+        AdLogger.log(
+          AdEvent.loadFailed,
+          'rewarded (code ${error.code}: ${error.message})',
+        );
+      },
+    );
+
+    try {
+      if (useAdManager) {
+        await RewardedAd.loadWithAdManagerAdRequest(
+          adUnitId: _rewardedUnitId,
+          adManagerRequest: const AdManagerAdRequest(),
+          rewardedAdLoadCallback: callback,
+        );
+      } else {
+        await RewardedAd.load(
+          adUnitId: _rewardedUnitId,
+          request: const AdRequest(),
+          rewardedAdLoadCallback: callback,
+        );
+      }
+    } catch (e) {
+      _rewardedAd = null;
+      _rewardedLoadedAt = null;
+      onLoadResolved();
+      AdLogger.log(AdEvent.loadFailed, 'rewarded ($e)');
+    }
+  }
+
+  /// Shows a rewarded ad. [onEarned] runs once if the user earns the reward
+  /// (it may run before the ad is dismissed). Resolves when the ad is closed.
+  Future<RewardedAdResult> showRewardedAd({
+    required void Function() onEarned,
+  }) async {
+    if (_isFullScreenAdActive) {
+      AdLogger.log(AdEvent.blocked, 'rewarded: another full-screen ad active');
+      return RewardedAdResult.busy;
+    }
+
+    if (!hasRewardedAd) {
+      unawaited(loadRewarded());
+      final pending = _rewardedLoadCompleter;
+      if (pending != null) {
+        try {
+          await pending.future.timeout(AdPolicy.pendingLoadWaitTimeout);
+        } catch (_) {
+          // Proceed — reported as unavailable below.
+        }
+      }
+    }
+    final ad = hasRewardedAd ? _rewardedAd : null;
+    if (ad == null) {
+      AdLogger.log(AdEvent.skipped, 'rewarded: no ad ready');
+      return RewardedAdResult.unavailable;
+    }
+    if (_isFullScreenAdActive) return RewardedAdResult.busy;
+
+    // Take the ad out of the cache: a rewarded ad can be shown only once.
+    _rewardedAd = null;
+    _rewardedLoadedAt = null;
+    _isFullScreenAdActive = true;
+
+    var earned = false;
+    final closed = Completer<void>();
+    void finish() {
+      if (closed.isCompleted) return;
+      closed.complete();
+      unawaited(ad.dispose());
+      // Preload the next one so it is ready once the cooldown ends.
+      Future.delayed(const Duration(seconds: 2), loadRewarded);
+    }
+
+    ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
+      onAdShowedFullScreenContent: (_) => _onFullScreenShown('rewarded'),
+      onAdImpression: (_) =>
+          AdLogger.log(AdEvent.showing, 'rewarded impression'),
+      onAdClicked: (_) => AdLogger.log(AdEvent.showing, 'rewarded clicked'),
+      onAdDismissedFullScreenContent: (_) {
+        _onFullScreenClosed('rewarded');
+        finish();
+      },
+      onAdFailedToShowFullScreenContent: (_, error) {
+        _onFullScreenFailedToShow('rewarded', ad, error);
+        finish();
+      },
+    );
+
+    final tookOver = await _handOverToAd('rewarded', () async {
+      try {
+        await ad.show(
+          onUserEarnedReward: (_, reward) {
+            if (earned) return;
+            earned = true;
+            AdLogger.log(
+              AdEvent.showing,
+              'rewarded earned (${reward.amount} ${reward.type})',
+            );
+            onEarned();
+          },
+        );
+      } catch (e) {
+        AdLogger.log(AdEvent.failed, 'rewarded show: $e');
+        _isFullScreenAdActive = false;
+        finish();
+      }
+    }, timeout: const Duration(seconds: 5));
+
+    if (!tookOver && !closed.isCompleted) {
+      // Never appeared and no callback arrived: release and give up.
+      _isFullScreenAdActive = false;
+      finish();
+    } else {
+      await closed.future;
+    }
+    if (earned) return RewardedAdResult.earned;
+    return tookOver ? RewardedAdResult.dismissed : RewardedAdResult.unavailable;
+  }
+
+  // ────────────────────────────────────────────────────────────────────────
   // Frequency / lifecycle hooks
   // ────────────────────────────────────────────────────────────────────────
 
@@ -663,17 +858,16 @@ class AdsService {
   /// never appears (e.g. native show rejected with no callback).
   Future<bool> _handOverToAd(
     String kind,
-    Future<void> Function() presentAd,
-  ) async {
+    Future<void> Function() presentAd, {
+    Duration timeout = AdPolicy.adPresentationTimeout,
+  }) async {
     final presentation = Completer<bool>();
     _adPresentation = presentation;
     unawaited(presentAd());
 
     bool tookOver;
     try {
-      tookOver = await presentation.future.timeout(
-        AdPolicy.adPresentationTimeout,
-      );
+      tookOver = await presentation.future.timeout(timeout);
     } catch (_) {
       // Timeout or error — treat as "ad did not appear".
       tookOver = false;
@@ -704,6 +898,7 @@ class AdsService {
   void _onFullScreenClosed(String kind) {
     AdLogger.log(AdEvent.closed, kind);
     _isFullScreenAdActive = false;
+    _lastFullScreenClosedAt = DateTime.now();
     final completer = _adPresentation;
     _adPresentation = null;
     if (completer != null && !completer.isCompleted) {
@@ -718,6 +913,7 @@ class AdsService {
       '$kind (code ${error.code}: ${error.message})',
     );
     _isFullScreenAdActive = false;
+    _lastFullScreenClosedAt = DateTime.now();
     final completer = _adPresentation;
     _adPresentation = null;
     if (completer != null && !completer.isCompleted) {
@@ -796,4 +992,19 @@ class AdsService {
       },
     );
   }
+}
+
+/// Outcome of [AdsService.showRewardedAd].
+enum RewardedAdResult {
+  /// The user earned the reward.
+  earned,
+
+  /// The ad was shown but closed before the reward was earned.
+  dismissed,
+
+  /// No ad could be loaded or shown.
+  unavailable,
+
+  /// Another full-screen ad is currently on screen.
+  busy,
 }
