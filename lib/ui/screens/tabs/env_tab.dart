@@ -32,10 +32,12 @@ class EnvTab extends ConsumerWidget {
         ),
         data: (envVars) {
           if (envVars.isEmpty) {
-            return const EmptyStateWidget(
-              icon: Icons.vpn_key_off,
-              title: 'No environment variables',
-              subtitle: 'Tap "Add variable" to create one',
+            return const BannerAbove(
+              child: EmptyStateWidget(
+                icon: Icons.vpn_key_off,
+                title: 'No environment variables',
+                subtitle: 'Tap "Add variable" to create one',
+              ),
             );
           }
 

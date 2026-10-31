@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme.dart';
 import '../../features/auth/auth_provider.dart';
+import '../../features/notifications/notifications_provider.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -27,6 +29,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   void _submit() {
     if (_formKey.currentState!.validate()) {
+      SharedPreferences.getInstance().then(
+        (prefs) => prefs.remove(demoSessionKey),
+      );
       ref.read(authProvider.notifier).login(_tokenController.text.trim());
     }
   }
@@ -51,6 +56,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       }
       _tokenController.text = token;
       setState(() => _demoLoading = false);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(demoSessionKey, true);
       ref.read(authProvider.notifier).login(token);
     } catch (e) {
       if (!mounted) return;

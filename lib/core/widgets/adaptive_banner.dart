@@ -18,6 +18,26 @@ import '../../ads_config.dart';
 ///    [_retryDelay] at most.
 ///  * Pro users never request ads, and an active banner is released when the
 ///    user upgrades.
+/// Puts a banner above content that fills the screen, such as an empty state,
+/// on pages that otherwise show their banner as the first list item.
+class BannerAbove extends StatelessWidget {
+  final Widget child;
+  const BannerAbove({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 16),
+          child: AdaptiveBanner(),
+        ),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
 class AdaptiveBanner extends ConsumerStatefulWidget {
   final String? overrideUnitId;
   const AdaptiveBanner({super.key, this.overrideUnitId});

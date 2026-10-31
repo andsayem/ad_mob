@@ -10,6 +10,7 @@ import '../../features/subscription/subscription_provider.dart';
 import '../../features/subscription/subscription_service.dart';
 import '../../features/rewards/reward_unlock_button.dart';
 import '../../core/home_widget_bridge.dart';
+import '../../features/notifications/notification_bridge.dart';
 import '../widgets/home_widgets_card.dart';
 import '../widgets/common_widgets.dart';
 
@@ -127,6 +128,31 @@ class SettingsScreen extends ConsumerWidget {
           // Rewarded-ad unlocks (free users only)
           if (!isPro) ...[
             const RewardUnlocksCard(),
+            const SizedBox(height: 12),
+          ],
+
+          if (NotificationBridge.isSupported) ...[
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.notifications_none_rounded,
+                  color: AppTheme.primaryColor,
+                ),
+                title: const Text(
+                  'Notifications',
+                  style: TextStyle(color: Colors.white),
+                ),
+                subtitle: const Text(
+                  'Choose what you hear about, by device and email',
+                  style: TextStyle(color: Colors.white38, fontSize: 12),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: Colors.white38,
+                ),
+                onTap: () => context.push('/notifications/settings'),
+              ),
+            ),
             const SizedBox(height: 12),
           ],
 

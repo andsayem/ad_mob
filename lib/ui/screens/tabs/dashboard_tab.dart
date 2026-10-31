@@ -127,7 +127,7 @@ class DashboardTab extends ConsumerWidget {
   void _push(BuildContext context, String title, Widget child) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => _SectionPage(title: title, child: child),
+        builder: (_) => SiteSectionPage(title: title, child: child),
       ),
     );
   }
@@ -868,10 +868,10 @@ class _LinkCard extends StatelessWidget {
   }
 }
 
-class _SectionPage extends StatelessWidget {
+class SiteSectionPage extends StatelessWidget {
   final String title;
   final Widget child;
-  const _SectionPage({required this.title, required this.child});
+  const SiteSectionPage({super.key, required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {

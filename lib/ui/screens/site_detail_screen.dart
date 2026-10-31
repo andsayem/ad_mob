@@ -5,15 +5,24 @@ import '../../core/theme.dart';
 import 'tabs/dashboard_tab.dart';
 import 'tabs/overview_tab.dart';
 import 'tabs/deploys_tab.dart';
+import 'tabs/forms_tab.dart';
 
 class SiteDetailScreen extends ConsumerStatefulWidget {
   final String siteId;
   final String siteName;
 
+  /// Opens on the deploys tab, for links from notifications.
+  final bool openDeploys;
+
+  /// Opens the forms page on top, for links from notifications.
+  final bool openForms;
+
   const SiteDetailScreen({
     super.key,
     required this.siteId,
     required this.siteName,
+    this.openDeploys = false,
+    this.openForms = false,
   });
 
   @override
@@ -21,12 +30,32 @@ class SiteDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _SiteDetailScreenState extends ConsumerState<SiteDetailScreen> {
-  int _selectedIndex = 0;
+  static const _deploysTab = 2;
+
+  late int _selectedIndex = widget.openDeploys ? _deploysTab : 0;
 
   /// Tabs are built on first visit only. An IndexedStack otherwise builds all
   /// of them up front, so every hidden tab requested its own banner ad the
   /// moment the screen opened.
-  final Set<int> _visitedTabs = {0};
+  late final Set<int> _visitedTabs = {_selectedIndex};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openForms) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => SiteSectionPage(
+              title: 'Forms',
+              child: FormsTab(siteId: widget.siteId),
+            ),
+          ),
+        );
+      });
+    }
+  }
 
   static const _navItems = [
     _NavItem(icon: Icons.dashboard_rounded, label: 'Dashboard'),

@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/adaptive_banner.dart';
+import '../../features/notifications/notification_bridge.dart';
+import '../../features/notifications/notifications_provider.dart';
 import '../../features/sites/sites_provider.dart';
 import '../../features/sites/models/site_model.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/notification_permission_card.dart';
 
 class SitesListScreen extends ConsumerWidget {
   const SitesListScreen({super.key});
@@ -17,6 +21,13 @@ class SitesListScreen extends ConsumerWidget {
     final rateLimitRemaining = ref.watch(rateLimitRemainingProvider);
     final rateLimitLimit = ref.watch(rateLimitLimitProvider);
 
+    // Notification settings offer, and the background check watches, these.
+    ref.listen(sitesProvider, (_, next) {
+      next.whenData(
+        ref.read(notificationPrefsProvider.notifier).updateKnownSites,
+      );
+    });
+
     return Scaffold(
       appBar: GradientAppBar(
         title: 'My Sites',
@@ -25,7 +36,7 @@ class SitesListScreen extends ConsumerWidget {
             remaining: rateLimitRemaining,
             limit: rateLimitLimit,
           ),
-          const SizedBox(width: 8),
+          if (NotificationBridge.isSupported) const _NotificationBell(),
           IconButton(
             icon: const Icon(Icons.settings, color: Colors.white70),
             onPressed: () => context.push('/settings'),
@@ -70,10 +81,12 @@ class SitesListScreen extends ConsumerWidget {
               ),
               data: (sites) {
                 if (sites.isEmpty) {
-                  return const EmptyStateWidget(
-                    icon: Icons.web_asset_off,
-                    title: 'No sites found',
-                    subtitle: 'Create a site on Netlify to get started',
+                  return const BannerAbove(
+                    child: EmptyStateWidget(
+                      icon: Icons.web_asset_off,
+                      title: 'No sites found',
+                      subtitle: 'Create a site on Netlify to get started',
+                    ),
                   );
                 }
 
@@ -82,9 +95,20 @@ class SitesListScreen extends ConsumerWidget {
                   color: AppTheme.primaryColor,
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: sites.length,
+                    itemCount: sites.length + 1,
                     itemBuilder: (context, index) {
-                      return _SiteCard(site: sites[index]);
+                      if (index == 0) {
+                        return const Column(
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.only(bottom: 10),
+                              child: AdaptiveBanner(),
+                            ),
+                            NotificationPermissionCard(),
+                          ],
+                        );
+                      }
+                      return _SiteCard(site: sites[index - 1]);
                     },
                   ),
                 );
@@ -92,6 +116,31 @@ class SitesListScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the notification list; the badge shows how many are unread.
+class _NotificationBell extends ConsumerWidget {
+  const _NotificationBell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadNotificationCountProvider);
+    return IconButton(
+      tooltip: unread > 0 ? 'Notifications ($unread unread)' : 'Notifications',
+      onPressed: () => context.push('/notifications'),
+      icon: ExcludeSemantics(
+        child: Badge(
+          isLabelVisible: unread > 0,
+          backgroundColor: AppTheme.errorColor,
+          label: Text(unread > 99 ? '99+' : '$unread'),
+          child: const Icon(
+            Icons.notifications_none_rounded,
+            color: Colors.white70,
+          ),
+        ),
       ),
     );
   }

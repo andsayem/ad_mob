@@ -179,10 +179,12 @@ class _DeploysTabState extends ConsumerState<DeploysTab> {
             ),
             data: (deploys) {
               if (deploys.isEmpty) {
-                return const EmptyStateWidget(
-                  icon: Icons.cloud_off,
-                  title: 'No deploys found',
-                  subtitle: 'Deploy your site to see history here',
+                return const BannerAbove(
+                  child: EmptyStateWidget(
+                    icon: Icons.cloud_off,
+                    title: 'No deploys found',
+                    subtitle: 'Deploy your site to see history here',
+                  ),
                 );
               }
               return RefreshIndicator(

@@ -8,6 +8,8 @@ import '../ui/screens/auth_screen.dart';
 import '../ui/screens/sites_list_screen.dart';
 import '../ui/screens/site_detail_screen.dart';
 import '../ui/screens/more_apps_screen.dart';
+import '../ui/screens/notification_settings_screen.dart';
+import '../ui/screens/notifications_screen.dart';
 import '../ui/screens/privacy_policy_screen.dart';
 import '../ui/screens/settings_screen.dart';
 import '../ui/screens/onboarding_screen.dart';
@@ -91,8 +93,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final siteId = state.pathParameters['siteId']!;
           final siteName = state.uri.queryParameters['name'] ?? 'Site Details';
-          return SiteDetailScreen(siteId: siteId, siteName: siteName);
+          return SiteDetailScreen(
+            siteId: siteId,
+            siteName: siteName,
+            openDeploys: state.uri.queryParameters['tab'] == 'deploys',
+            openForms: state.uri.queryParameters['section'] == 'forms',
+          );
         },
+      ),
+      GoRoute(
+        name: 'notifications',
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        name: 'notification_settings',
+        path: '/notifications/settings',
+        builder: (context, state) => const NotificationSettingsScreen(),
       ),
       GoRoute(
         name: 'privacy_policy',

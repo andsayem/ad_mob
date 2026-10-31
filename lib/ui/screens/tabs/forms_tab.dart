@@ -26,10 +26,12 @@ class FormsTab extends ConsumerWidget {
       ),
       data: (forms) {
         if (forms.isEmpty) {
-          return const EmptyStateWidget(
-            icon: Icons.dynamic_form,
-            title: 'No forms found',
-            subtitle: 'Add Netlify Forms to your site to manage submissions',
+          return const BannerAbove(
+            child: EmptyStateWidget(
+              icon: Icons.dynamic_form,
+              title: 'No forms found',
+              subtitle: 'Add Netlify Forms to your site to manage submissions',
+            ),
           );
         }
 
@@ -172,9 +174,11 @@ class SubmissionsScreen extends ConsumerWidget {
         ),
         data: (submissions) {
           if (submissions.isEmpty) {
-            return const EmptyStateWidget(
-              icon: Icons.inbox,
-              title: 'No submissions yet',
+            return const BannerAbove(
+              child: EmptyStateWidget(
+                icon: Icons.inbox,
+                title: 'No submissions yet',
+              ),
             );
           }
           return RefreshIndicator(
@@ -182,11 +186,20 @@ class SubmissionsScreen extends ConsumerWidget {
             color: AppTheme.primaryColor,
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: submissions.length,
-              itemBuilder: (context, index) => _SubmissionCard(
-                submission: submissions[index],
-                onDelete: () => _delete(context, ref, submissions[index]),
-              ),
+              itemCount: submissions.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: AdaptiveBanner(),
+                  );
+                }
+                final submission = submissions[index - 1];
+                return _SubmissionCard(
+                  submission: submission,
+                  onDelete: () => _delete(context, ref, submission),
+                );
+              },
             ),
           );
         },

@@ -30,23 +30,62 @@ object NetlifyApi {
     }
 
     /** The site's most recent deploy, or null when it has never deployed. */
-    fun latestDeploy(token: String, siteId: String): DeployInfo? {
+    fun latestDeploy(token: String, siteId: String): DeployInfo? =
+        recentDeploys(token, siteId, 1).firstOrNull()
+
+    /** The site's latest deploys, newest first. */
+    fun recentDeploys(token: String, siteId: String, count: Int): List<DeployInfo> {
         val id = URLEncoder.encode(siteId, "UTF-8")
-        val arr = JSONArray(get(token, "/sites/$id/deploys?per_page=1"))
-        if (arr.length() == 0) return null
-        val o = arr.getJSONObject(0)
-        return DeployInfo(
-            state = o.optStringOrNull("state") ?: "unknown",
-            title = o.optStringOrNull("title") ?: o.optStringOrNull("commit_message"),
-            branch = o.optStringOrNull("branch"),
-            context = o.optStringOrNull("context"),
-            createdAtMs = o.optStringOrNull("created_at")?.let(::parseIso),
-            deployTimeSec = if (o.isNull("deploy_time")) null else o.optInt("deploy_time"),
-            errorMessage = o.optStringOrNull("error_message"),
-        )
+        val arr = JSONArray(get(token, "/sites/$id/deploys?per_page=$count"))
+        return List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            DeployInfo(
+                state = o.optStringOrNull("state") ?: "unknown",
+                title = o.optStringOrNull("title") ?: o.optStringOrNull("commit_message"),
+                branch = o.optStringOrNull("branch"),
+                context = o.optStringOrNull("context"),
+                createdAtMs = o.optStringOrNull("created_at")?.let(::parseIso),
+                deployTimeSec = if (o.isNull("deploy_time")) null else o.optInt("deploy_time"),
+                errorMessage = o.optStringOrNull("error_message"),
+                id = o.optStringOrNull("id"),
+                locked = o.optBoolean("locked"),
+                url = o.optStringOrNull("deploy_ssl_url") ?: o.optStringOrNull("ssl_url"),
+            )
+        }
     }
 
-    private fun get(token: String, path: String): String {
+    data class SubmissionInfo(
+        val formName: String?,
+        val name: String?,
+        val email: String?,
+        val createdAtMs: Long?,
+    )
+
+    fun recentSubmissions(token: String, siteId: String): List<SubmissionInfo> {
+        val id = URLEncoder.encode(siteId, "UTF-8")
+        val arr = JSONArray(get(token, "/sites/$id/submissions?per_page=10"))
+        return List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            SubmissionInfo(
+                formName = o.optStringOrNull("form_name"),
+                name = o.optStringOrNull("name"),
+                email = o.optStringOrNull("email"),
+                createdAtMs = o.optStringOrNull("created_at")?.let(::parseIso),
+            )
+        }
+    }
+
+    fun triggerBuild(token: String, siteId: String) {
+        request(token, "/sites/${URLEncoder.encode(siteId, "UTF-8")}/builds", post = true)
+    }
+
+    fun cancelDeploy(token: String, deployId: String) {
+        request(token, "/deploys/${URLEncoder.encode(deployId, "UTF-8")}/cancel", post = true)
+    }
+
+    private fun get(token: String, path: String): String = request(token, path, post = false)
+
+    private fun request(token: String, path: String, post: Boolean): String {
         val conn = URL(BASE + path).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = TIMEOUT_MS
@@ -54,6 +93,11 @@ object NetlifyApi {
             conn.setRequestProperty("Authorization", "Bearer $token")
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("User-Agent", "NetlifyManager-Android-Widget")
+            if (post) {
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setFixedLengthStreamingMode(0)
+            }
             val code = conn.responseCode
             if (code == 401 || code == 403) throw AuthException()
             if (code !in 200..299) throw IOException("HTTP $code")

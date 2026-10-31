@@ -31,10 +31,13 @@ class SnippetsTab extends ConsumerWidget {
         ),
         data: (snippets) {
           if (snippets.isEmpty) {
-            return const EmptyStateWidget(
-              icon: Icons.code,
-              title: 'No snippets found',
-              subtitle: 'Tap "Add snippet" to inject a script into every page',
+            return const BannerAbove(
+              child: EmptyStateWidget(
+                icon: Icons.code,
+                title: 'No snippets found',
+                subtitle:
+                    'Tap "Add snippet" to inject a script into every page',
+              ),
             );
           }
 

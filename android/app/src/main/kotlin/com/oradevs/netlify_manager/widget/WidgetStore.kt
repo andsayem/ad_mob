@@ -39,6 +39,10 @@ data class DeployInfo(
     val createdAtMs: Long?,
     val deployTimeSec: Int?,
     val errorMessage: String?,
+    // Only needed by the notification checks, so not part of the widget snapshot.
+    val id: String? = null,
+    val locked: Boolean = false,
+    val url: String? = null,
 ) {
     enum class Kind { READY, BUILDING, FAILED, CANCELLED, OTHER }
 
