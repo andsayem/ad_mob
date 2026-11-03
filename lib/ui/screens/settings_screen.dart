@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/ads/ad_consent.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/pro_gate_popup.dart';
 import '../../features/account/account_provider.dart';
@@ -249,6 +250,47 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
+
+          // Ad consent choices — shown only where the law requires it.
+          if (!isPro)
+            FutureBuilder<bool>(
+              future: AdConsent.isPrivacyOptionsRequired(),
+              builder: (context, snapshot) {
+                if (snapshot.data != true) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Card(
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.privacy_tip_outlined,
+                        color: AppTheme.primaryColor,
+                      ),
+                      title: const Text(
+                        'Privacy Options',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      subtitle: const Text(
+                        'Review or change your ad consent choices',
+                        style: TextStyle(color: Colors.white38, fontSize: 12),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        color: Colors.white38,
+                      ),
+                      onTap: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final error = await AdConsent.showPrivacyOptions();
+                        if (error != null) {
+                          messenger.showSnackBar(
+                            SnackBar(content: Text(error)),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
 
           // More Apps
           Card(

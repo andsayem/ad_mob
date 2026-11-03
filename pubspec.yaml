@@ -1,7 +1,7 @@
 name: netlify_manager
 description: "Manage your Netlify sites, deploys, environment variables, forms, hooks, and snippets."
 publish_to: 'none'
-version: 3.7.6+34
+version: 3.7.7+35
 
 environment:
   sdk: ^3.12.2

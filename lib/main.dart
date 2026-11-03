@@ -4,8 +4,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:netlify_manager/ads_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upgrader/upgrader.dart';
 import 'firebase_options.dart';
@@ -55,9 +53,6 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (AdsConfig.isGoogleAds) {
-      MobileAds.instance.initialize();
-    }
     // Check authentication status
     Future.microtask(() {
       ref.read(authProvider.notifier).checkAuth();
@@ -116,7 +111,7 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       });
       ref.read(isProProvider.notifier).state = subService.isPro.value;
 
-      // 2. Init ads — skip app open ad entirely if user is Pro
+      // 2. Init ads — asks for consent first (UMP) where the law requires it
       final ads = ref.read(adsServiceProvider);
       await ads.initialize();
 

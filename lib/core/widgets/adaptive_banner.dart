@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../features/subscription/subscription_provider.dart';
 import '../../ads_config.dart';
+import '../providers.dart';
 
 /// Inline adaptive banner following Google's official implementation.
 /// https://developers.google.com/ad-manager/mobile-ads-sdk/flutter/banner/inline-adaptive
@@ -79,12 +80,16 @@ class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner>
     _loadAd(width);
   }
 
-  void _loadAd(int width) {
+  Future<void> _loadAd(int width) async {
     if (ref.read(isProProvider)) return;
 
     _releaseAd();
     _requestedWidth = width;
     final generation = ++_generation;
+
+    // No request before the consent flow allows it.
+    if (!await ref.read(adsServiceProvider).canLoadAds()) return;
+    if (!mounted || generation != _generation) return;
 
     final size = AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(width);
     debugPrint('📺 Loading inline adaptive banner ($width px, $_unitId)');

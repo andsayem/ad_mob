@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../ads_config.dart';
+import 'ads/ad_consent.dart';
 import 'ads/ad_countdown_page.dart';
 import 'ads/ad_frequency.dart';
 import 'ads/ad_logger.dart';
@@ -28,6 +29,7 @@ class AdsService {
 
   // ── SDK state ──
   bool _initialized = false;
+  bool _sdkStarted = false;
   Completer<void>? _initCompleter;
 
   // ── Frequency gating ──
@@ -114,12 +116,9 @@ class AdsService {
             AdLogger.log(AdEvent.failed, 'request configuration: $e');
           }
         }
-        await MobileAds.instance.initialize();
-        AdLogger.log(
-          AdEvent.sdkInitialized,
-          'provider: ${useAdManager ? "Ad Manager" : "AdMob"}, '
-          'debug: ${adsConfig.debug}',
-        );
+        // Consent comes first: the SDK starts only once the user's choice
+        // (or their region) allows ad requests.
+        if (await AdConsent.gather()) await _startSdk();
       }
       _initialized = true;
     } catch (e) {
@@ -134,15 +133,43 @@ class AdsService {
     }
   }
 
+  Future<void> _startSdk() async {
+    if (_sdkStarted) return;
+    await MobileAds.instance.initialize();
+    _sdkStarted = true;
+    AdLogger.log(
+      AdEvent.sdkInitialized,
+      'provider: ${useAdManager ? "Ad Manager" : "AdMob"}, '
+      'debug: ${adsConfig.debug}',
+    );
+  }
+
+  /// Whether ads may be requested right now: the SDK is initialized and
+  /// the user's consent allows it. Starts the SDK late if consent was given
+  /// after launch (e.g. from the privacy options form).
+  Future<bool> canLoadAds() => _ensureInitialized();
+
   Future<bool> _ensureInitialized() async {
-    if (_initialized) return true;
-    try {
-      await initialize().timeout(const Duration(seconds: 15));
-    } catch (_) {
-      AdLogger.log(AdEvent.failed, 'SDK not initialized in time');
+    if (!_initialized) {
+      try {
+        // Generous: the consent form may be on screen during first launch.
+        await initialize().timeout(const Duration(seconds: 60));
+      } catch (_) {
+        AdLogger.log(AdEvent.failed, 'SDK not initialized in time');
+        return false;
+      }
+    }
+    if (!AdsConfig.isGoogleAds) return _initialized;
+    if (!await AdConsent.canRequestAds()) {
+      AdLogger.log(AdEvent.blocked, 'no ad consent');
       return false;
     }
-    return _initialized;
+    try {
+      await _startSdk();
+    } catch (e) {
+      AdLogger.log(AdEvent.failed, 'initialization: $e');
+    }
+    return true;
   }
 
   // ────────────────────────────────────────────────────────────────────────
