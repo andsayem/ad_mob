@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -138,7 +139,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     //  - Pro users are skipped entirely.
     final adsService = ref.read(adsServiceProvider);
     final isPro = ref.read(isProProvider);
-    if (!isPro) {
+    // Not on iOS: App Review treats a full-screen ad before the user has
+    // reached any app content as intrusive (guideline 4.0 / 5.6).
+    if (!isPro && defaultTargetPlatform != TargetPlatform.iOS) {
       await Future.delayed(const Duration(milliseconds: 400));
       if (!mounted) return;
       await adsService.showInterstitialAd(context: context, isPro: isPro);

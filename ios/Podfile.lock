@@ -1,0 +1,41 @@
+PODS:
+  - FBAudienceNetwork (6.21.1)
+  - Flutter (1.0.0)
+  - gma_mediation_meta (1.5.3):
+    - Flutter
+    - GoogleMobileAdsMediationFacebook (~> 6.21.1.1)
+  - Google-Mobile-Ads-SDK (13.12.0):
+    - GoogleUserMessagingPlatform (>= 1.1)
+  - GoogleMobileAdsMediationFacebook (6.21.1.1.1):
+    - FBAudienceNetwork (= 6.21.1)
+    - Google-Mobile-Ads-SDK (~> 13.4)
+  - GoogleUserMessagingPlatform (3.1.0)
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - gma_mediation_meta (from `.symlinks/plugins/gma_mediation_meta/ios`)
+
+SPEC REPOS:
+  trunk:
+    - FBAudienceNetwork
+    - Google-Mobile-Ads-SDK
+    - GoogleMobileAdsMediationFacebook
+    - GoogleUserMessagingPlatform
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  gma_mediation_meta:
+    :path: ".symlinks/plugins/gma_mediation_meta/ios"
+
+SPEC CHECKSUMS:
+  FBAudienceNetwork: 85d18a65c9e35bc426bd4664cf3ae2a1172d7b60
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  gma_mediation_meta: c3b895a0850bf7672b1d3a0f8dc52edfd4c16ddb
+  Google-Mobile-Ads-SDK: cbfc0aa6883afbad2ff3dcccce75b673ff8d3f65
+  GoogleMobileAdsMediationFacebook: 4420c648e278f6821001048d1f152dd74245f759
+  GoogleUserMessagingPlatform: befe603da6501006420c206222acd449bba45a9c
+
+PODFILE CHECKSUM: 53a6aebc29ccee84c41f92f409fc20cd4ca011f1
+
+COCOAPODS: 1.15.2

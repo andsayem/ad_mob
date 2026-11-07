@@ -8,6 +8,9 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+/// True on iOS builds — AdMob ad units are per-platform.
+bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
 enum AdProvider { admob, adManager, meta }
 
 /// Switch between ad providers easily here.
@@ -23,36 +26,60 @@ class AdsConfig {
   final bool debug;
 
   /// Real AdMob Banner Ad Unit ID (replace with your real ID for production).
-  static const String realBannerAdUnitId =
+  static const String realBannerAdUnitIdIos =
+      'ca-app-pub-9548411692641131/6488838879';
+  static String get realBannerAdUnitId =>
+      _isIOS ? realBannerAdUnitIdIos : realBannerAdUnitIdAndroid;
+  static const String realBannerAdUnitIdAndroid =
       'ca-app-pub-9548411692641131/7979049015'; // Google test ID
 
   /// Test AdMob Banner Ad Unit ID (Google official test ID).
-  static const String testBannerAdUnitId =
+  static String get testBannerAdUnitId =>
+      _isIOS ? 'ca-app-pub-3940256099942544/2435281174' : testBannerAdUnitIdAndroid;
+  static const String testBannerAdUnitIdAndroid =
       'ca-app-pub-3940256099942544/9214589741';
 
   // appOpenAdUnitId
   /// Real AdMob App Open Ad Unit ID (replace with your real ID for production).
-  static const String realAppOpenAdUnitId =
+  static const String realAppOpenAdUnitIdIos =
+      'ca-app-pub-9548411692641131/3623002380';
+  static String get realAppOpenAdUnitId =>
+      _isIOS ? realAppOpenAdUnitIdIos : realAppOpenAdUnitIdAndroid;
+  static const String realAppOpenAdUnitIdAndroid =
       'ca-app-pub-9548411692641131/7871237804'; // Google test ID
   /// Test AdMob App Open Ad Unit ID (Google official test ID).
-  static const String testAppOpenAdUnitId =
+  static String get testAppOpenAdUnitId =>
+      _isIOS ? 'ca-app-pub-3940256099942544/5575463023' : testAppOpenAdUnitIdAndroid;
+  static const String testAppOpenAdUnitIdAndroid =
       'ca-app-pub-3940256099942544/9257395921';
 
   // interstitialAdUnitId
   /// Real AdMob Interstitial Ad Unit ID (replace with your real ID for production).
-  static const String realInterstitialAdUnitId =
+  static const String realInterstitialAdUnitIdIos =
+      'ca-app-pub-9548411692641131/3695154570';
+  static String get realInterstitialAdUnitId =>
+      _isIOS ? realInterstitialAdUnitIdIos : realInterstitialAdUnitIdAndroid;
+  static const String realInterstitialAdUnitIdAndroid =
       'ca-app-pub-9548411692641131/1413640665'; // Google test ID
   /// Test AdMob Interstitial Ad Unit ID (Google official test ID).
-  static const String testInterstitialAdUnitId =
+  static String get testInterstitialAdUnitId =>
+      _isIOS ? 'ca-app-pub-3940256099942544/4411468910' : testInterstitialAdUnitIdAndroid;
+  static const String testInterstitialAdUnitIdAndroid =
       'ca-app-pub-3940256099942544/1033173712';
 
   // rewardedAdUnitId
   /// Real AdMob Rewarded Ad Unit ID.
-  static const String realRewardedAdUnitId =
+  static const String realRewardedAdUnitIdIos =
+      'ca-app-pub-9548411692641131/1068991238';
+  static String get realRewardedAdUnitId =>
+      _isIOS ? realRewardedAdUnitIdIos : realRewardedAdUnitIdAndroid;
+  static const String realRewardedAdUnitIdAndroid =
       'ca-app-pub-9548411692641131/1439351894';
 
   /// Test AdMob Rewarded Ad Unit ID (Google official test ID).
-  static const String testRewardedAdUnitId =
+  static String get testRewardedAdUnitId =>
+      _isIOS ? 'ca-app-pub-3940256099942544/1712485313' : testRewardedAdUnitIdAndroid;
+  static const String testRewardedAdUnitIdAndroid =
       'ca-app-pub-3940256099942544/5224354917';
 
   // nativeAdUnitId

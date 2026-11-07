@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -18,6 +19,11 @@ import 'features/notifications/notification_bridge.dart';
 import 'features/notifications/notification_models.dart';
 import 'features/notifications/notifications_provider.dart';
 import 'features/subscription/subscription_provider.dart';
+
+/// Debug builds only: `--dart-define=SCREENSHOT_MODE=true` treats the user as
+/// Pro so App Store screenshots show no test ads.
+const bool _screenshotMode =
+    kDebugMode && bool.fromEnvironment('SCREENSHOT_MODE');
 
 final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -107,9 +113,11 @@ class _NetlifyManagerAppState extends ConsumerState<NetlifyManagerApp>
       final subService = ref.read(subscriptionServiceProvider);
       await subService.initialize();
       subService.isPro.addListener(() {
-        ref.read(isProProvider.notifier).state = subService.isPro.value;
+        ref.read(isProProvider.notifier).state =
+          subService.isPro.value || _screenshotMode;
       });
-      ref.read(isProProvider.notifier).state = subService.isPro.value;
+      ref.read(isProProvider.notifier).state =
+          subService.isPro.value || _screenshotMode;
 
       // 2. Init ads — asks for consent first (UMP) where the law requires it
       final ads = ref.read(adsServiceProvider);

@@ -59,10 +59,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDGeolwYTKMxveR6QT5JyuOffrXDrmcOLc',
-    appId: '1:1085128912823:ios:fefa05901f7fff768fc232',
+    appId: '1:1085128912823:ios:b917aa0fb47ba5258fc232',
     messagingSenderId: '1085128912823',
     projectId: 'netlify-manager-3595d',
     storageBucket: 'netlify-manager-3595d.firebasestorage.app',
-    iosBundleId: 'com.example.netlifyManager',
+    iosBundleId: 'com.oradevs.netlifyManager',
   );
 }

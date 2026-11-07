@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -70,6 +71,27 @@ abstract final class AdConsent {
     final canRequest = await canRequestAds();
     AdLogger.log(AdEvent.sdkInitialized, 'consent: canRequestAds=$canRequest');
     return canRequest;
+  }
+
+  /// iOS only: asks for App Tracking Transparency permission once, after the
+  /// UMP flow and before the Mobile Ads SDK starts (Apple guideline 5.1.2).
+  /// Ads still load when the user declines — they just aren't personalised
+  /// with the IDFA.
+  static Future<void> requestTrackingAuthorization() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      final status = await AppTrackingTransparency.trackingAuthorizationStatus;
+      if (status == TrackingStatus.notDetermined) {
+        // The prompt is ignored by iOS unless the app is active; give the
+        // first frame / consent sheet a moment to settle.
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        final result =
+            await AppTrackingTransparency.requestTrackingAuthorization();
+        AdLogger.log(AdEvent.sdkInitialized, 'ATT: $result');
+      }
+    } catch (e) {
+      AdLogger.log(AdEvent.failed, 'ATT request: $e');
+    }
   }
 
   /// Whether the user's consent (or their region) allows ad requests.

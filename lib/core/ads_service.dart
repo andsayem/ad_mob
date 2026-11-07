@@ -118,7 +118,9 @@ class AdsService {
         }
         // Consent comes first: the SDK starts only once the user's choice
         // (or their region) allows ad requests.
-        if (await AdConsent.gather()) await _startSdk();
+        final canRequest = await AdConsent.gather();
+        await AdConsent.requestTrackingAuthorization();
+        if (canRequest) await _startSdk();
       }
       _initialized = true;
     } catch (e) {

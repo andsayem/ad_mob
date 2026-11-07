@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -88,8 +89,10 @@ class SettingsScreen extends ConsumerWidget {
                             .read(subscriptionServiceProvider)
                             .activeSubscriptionId !=
                         SubscriptionService.lifetimeId)
-                      const Text(
-                        'To cancel your subscription, manage it through Google Play Store → Subscriptions.',
+                      Text(
+                        defaultTargetPlatform == TargetPlatform.iOS
+                            ? 'To cancel your subscription, go to Settings → Apple ID → Subscriptions on your device.'
+                            : 'To cancel your subscription, manage it through Google Play Store → Subscriptions.',
                         style: TextStyle(color: Colors.white38, fontSize: 12),
                       ),
                   ] else ...[
@@ -292,8 +295,9 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
 
-          // More Apps
-          Card(
+          // More Apps — the list links to Google Play, which Apple rejects
+          // (guideline 2.3.10), so it is Android only.
+          if (defaultTargetPlatform == TargetPlatform.android) Card(
             child: ListTile(
               leading: const Icon(Icons.apps, color: AppTheme.primaryColor),
               title: const Text(

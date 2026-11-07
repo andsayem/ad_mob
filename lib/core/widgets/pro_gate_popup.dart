@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:intl/intl.dart';
@@ -38,6 +41,12 @@ Future<bool> showProGate(
 
   return result == true;
 }
+
+bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Apple's standard licence agreement, used as the app's Terms of Use.
+const String _termsUrl =
+    'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 class _ProGateSheet extends ConsumerStatefulWidget {
   const _ProGateSheet({this.feature});
@@ -255,7 +264,13 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
           Text(
             _purchaseError ??
                 (selected.isSubscription
-                    ? 'Renews automatically until you cancel in Google Play.'
+                    ? (_isIOS
+                          ? 'Payment is charged to your Apple ID at confirmation. '
+                                'The subscription renews automatically at the same '
+                                'price unless cancelled at least 24 hours before the '
+                                'end of the current period. Manage or cancel in '
+                                'your App Store account settings.'
+                          : 'Renews automatically until you cancel in Google Play.')
                     : 'One payment. No subscription.'),
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -265,7 +280,37 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
               fontSize: 12,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          // Required on the paywall by App Store guideline 3.1.2.
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton(
+                onPressed: () => launchUrl(
+                  Uri.parse(_termsUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: const Text(
+                  'Terms of Use',
+                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.push('/privacy-policy'),
+                child: const Text(
+                  'Privacy Policy',
+                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                ),
+              ),
+              TextButton(
+                onPressed: _purchasing ? null : _restore,
+                child: const Text(
+                  'Restore Purchases',
+                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
 
           // Remind me later
           TextButton(
@@ -296,6 +341,17 @@ class _ProGateSheetState extends ConsumerState<_ProGateSheet> {
       _purchaseError =
           "Purchases aren't available right now. Please try again in a moment.";
     });
+  }
+
+  Future<void> _restore() async {
+    await _subService.restorePurchases();
+    if (!mounted) return;
+    if (_subService.isPro.value) {
+      ref.read(isProProvider.notifier).state = true;
+      Navigator.pop(context, true);
+    } else {
+      setState(() => _purchaseError = 'No previous purchases were found.');
+    }
   }
 
   void _onProChanged() {
