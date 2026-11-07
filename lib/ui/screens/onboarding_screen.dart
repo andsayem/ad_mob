@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -94,8 +93,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // the interstitial load below.
         unawaited(adsService.loadAppOpenAdWithRetry(isPro: isPro));
 
-        // Interstitial is shown when onboarding completes — prioritize it and
-        // retry up to 3 times (loads can fail transiently / no-fill).
+        // Ready for the first time the user leaves a site screen — retry up
+        // to 3 times (loads can fail transiently / no-fill).
         await adsService.loadInterstitialWithRetry(
           isPro: isPro,
           maxAttempts: 3,
@@ -129,27 +128,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await prefs.setBool('onboarding_completed', true);
     if (!mounted) return;
 
-    // Show a one-time INTERSTITIAL at this natural transition (onboarding →
-    // app). This is CTR-safe because:
-    //  - interstitial is the correct format for a flow breakpoint (app-open is
-    //    reserved for app resume in main.dart);
-    //  - the short delay lets the "Get Started"/"Skip" tap gesture fully end
-    //    before the full-screen ad appears, so it never pops up under the
-    //    user's finger (the accidental-click cause of the ~25% app-open CTR);
-    //  - Pro users are skipped entirely.
-    final adsService = ref.read(adsServiceProvider);
-    final isPro = ref.read(isProProvider);
-    // Not on iOS: App Review treats a full-screen ad before the user has
-    // reached any app content as intrusive (guideline 4.0 / 5.6).
-    if (!isPro && defaultTargetPlatform != TargetPlatform.iOS) {
-      await Future.delayed(const Duration(milliseconds: 400));
-      if (!mounted) return;
-      await adsService.showInterstitialAd(context: context, isPro: isPro);
-    }
-
-    if (mounted) {
-      context.go('/auth');
-    }
+    // No ad here: an interstitial right after the "Get Started"/"Skip" tap
+    // lands under fingers still tapping through onboarding, and a new user
+    // hasn't reached any app content yet.
+    context.go('/auth');
   }
 
   @override

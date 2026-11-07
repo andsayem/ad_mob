@@ -542,6 +542,7 @@ class AdsService {
   Future<bool> showInterstitialAd({
     required BuildContext context,
     bool isPro = false,
+    bool cancelOnInteraction = false,
   }) async {
     if (isPro) return false;
     if (!context.mounted) return false;
@@ -553,6 +554,7 @@ class AdsService {
     return _runFullScreenAd(
       kind: 'interstitial',
       context: context,
+      cancelOnInteraction: cancelOnInteraction,
       gate: () => true,
       waitForPendingLoad: _awaitPendingInterstitialLoad,
       prepareAd: _prepareInterstitialAd,

@@ -50,6 +50,7 @@ class AdaptiveBanner extends ConsumerStatefulWidget {
 class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner>
     with AutomaticKeepAliveClientMixin {
   static const double _insets = 16.0;
+  static const double _contentGap = 16.0;
   static const Duration _retryDelay = Duration(seconds: 60);
 
   AdWithView? _ad;
@@ -187,11 +188,29 @@ class _AdaptiveBannerState extends ConsumerState<AdaptiveBanner>
     final adSize = _adSize;
     if (isPro || ad == null || adSize == null) return const SizedBox.shrink();
 
-    return Align(
-      child: SizedBox(
-        width: MediaQuery.sizeOf(context).width - 2 * _insets,
-        height: adSize.height.toDouble(),
-        child: AdWidget(ad: ad),
+    // Labelled and set apart from the content below: with only a small gap
+    // above tappable cards, taps aimed at the first card landed on the ad.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: _contentGap),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 4),
+            child: Text(
+              'Advertisement',
+              style: TextStyle(color: Colors.white38, fontSize: 11),
+            ),
+          ),
+          Align(
+            child: SizedBox(
+              width: MediaQuery.sizeOf(context).width - 2 * _insets,
+              height: adSize.height.toDouble(),
+              child: AdWidget(ad: ad),
+            ),
+          ),
+        ],
       ),
     );
   }
