@@ -1,0 +1,25 @@
+1. SCREEN RECORDING
+A screen recording from a physical iPhone 14 Pro (iOS 27.2) is attached to this App Review Information section (Attachment). It shows onboarding, Demo Login, the sites list, a site dashboard and overview, deploy history, the Pro paywall (Monthly $0.99, Yearly $3.99, Lifetime $9.99, the Apple purchase sheet, Restore Purchases, Terms of Use and Privacy Policy links), Settings and Logout. The App Tracking Transparency prompt appears on the first launch after install, before any ad is requested. The app has no account registration and no user-generated content.
+
+2. PURPOSE AND AUDIENCE
+Site Manager for Netlify is a mobile client for web developers and small teams who host websites on Netlify. Netlify's own dashboard is desktop-focused; this app lets developers check deploy status, see build errors, trigger or roll back deploys, and edit environment variables, build hooks, forms and snippets from their iPhone when they are away from a computer. The app is independent and not affiliated with Netlify, Inc.
+
+3. HOW TO ACCESS THE APP
+- No login credentials are needed. On the sign-in screen tap "Demo Login". This connects to a demo Netlify account we own, with a sample site.
+- Real users sign in by pasting a Netlify Personal Access Token, created in their own Netlify account (User settings > Applications). The app does not create accounts, so there is no in-app account creation or deletion. "Logout" in Settings removes the token from the device.
+- Main features: Sites tab (list of sites) > tap a site for its dashboard, Deploys, Environment Variables, Build Hooks, Forms, Snippets and Site Settings.
+- In-app purchases: tap "Upgrade to Pro" in Settings, or any Pro-only action such as Trigger Deploy. The paywall lists Pro Monthly ($0.99), Pro Yearly ($3.99) and Pro Lifetime ($9.99). Restore Purchases is on the paywall and in Settings. Free users can unlock a Pro feature temporarily by watching a rewarded ad.
+
+4. EXTERNAL SERVICES
+- Netlify REST API (api.netlify.com): all site, deploy and settings data, using the user's own token.
+- Apple In-App Purchase (StoreKit): subscriptions and the lifetime purchase. No other payment processor.
+- Google AdMob, with Meta Audience Network mediation: ads for free users. Google User Messaging Platform shows the consent form in the EEA/UK.
+- Firebase Analytics: anonymous usage analytics.
+- oradevs.com: hosts the privacy policy and provides the demo account token for Demo Login.
+No AI services and no third-party login providers are used.
+
+5. REGIONAL DIFFERENCES
+The app works the same in all regions. The only difference is that users in the EEA/UK (and other regions where required by law) see Google's ad consent form before ads load. Prices follow Apple's regional price tiers.
+
+6. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+The app is not in a regulated industry. It shows only the user's own data from their Netlify account, accessed through Netlify's public API with a token the user creates. "Netlify" is used only to describe compatibility; the App Store description and the app state that it is an independent app not affiliated with Netlify, Inc.
